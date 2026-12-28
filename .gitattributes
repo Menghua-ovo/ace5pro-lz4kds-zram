@@ -1,0 +1,12 @@
+# Enforce LF line endings for cross-platform Android / KernelSU shell and build files.
+* text=auto eol=lf
+*.sh text eol=lf
+*.conf text eol=lf
+*.prop text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.json text eol=lf
+*.symvers text eol=lf

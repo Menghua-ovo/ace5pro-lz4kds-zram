@@ -18,6 +18,31 @@
    - 相比上游仅拦截 `lz4` 的策略，本仓将 `lz4kds_nodegrade` 扩展覆盖 `lz4`/`lz4k`/`zstd`/`zstdn`/`zstdn_o`/`lzo`/`lzo-rle`，防止系统脚本或云控覆写主算法；同时保留运行期 `0 > /sys/module/oplus_bsp_hybridswap_zram/parameters/lz4kds_nodegrade` 手动放行切换口。
 3. **对齐 PKR110 原厂 `kcompressd` 默认行为**：
    - 保留 `kcompressd_enabled` 与 `schedule_bio_write` 导出符号与精确 CRC，默认关闭 `kcompressd` 后台线程（`kcompressd_enable=0`，对齐 PKR110 原厂运行态 `nr_kcompressd=0`），避免未验证的异步写回与 SDDC 产生竞态。
+4. **KernelSU 原生 `preinit` 最早接管 + Fail-Closed 自动回退**：
+   - `preinit/preinit.conf` 在 SELinux 策略加载与 `vendor.modprobe` 之前同步执行：直接复用机内原厂 `/vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko`（零原厂二进制打包），再加载本模块自编 `oplus_bsp_hybridswap_zram.ko`；
+   - 任一步加载或编解码自检失败时 `preinit` 自动中止本模块，约 0.5 秒后由系统 `vendor.modprobe` 无损回退原厂驱动；叠加 KernelSU 3.0.1 内置连续 3 次启动失败熔断（`ksud module preinit status|reset`）与关机充电/安全模式自动跳过；
+   - 首次安装默认按本机物理运存 **1:1 对齐 ZRAM 容量**（12GB→`12288 MiB`，16GB→`16384 MiB`），覆盖升级保留用户自定义配置；卸载清理全部 `/metadata/*/ksu/preinit/ace5pro_lz4kds` 并刷新 `ksud initrc refresh`，重启即 100% 还原原厂。
+
+---
+
+## 模块使用与诊断（CLI）
+
+刷入模块并重启后，可通过内置 `zramctl.sh` 查看 `sddc_stat`/`mm_stat`/自检码/下游 3 模块状态，或安全调整容量与算法（大整数全程使用 `awk` 防 `mksh` 32 位溢出）：
+
+```sh
+# 查看运行态、preinit 同步状态、下游 3 模块挂载与 sddc_stat
+sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh status
+
+# 切换容量/算法（加 --reboot 表示仅写配置并同步 /metadata，重启生效）
+sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh size 16G lz4kds --reboot
+sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh algo lz4kd --reboot
+
+# 恢复 1:1 运存对齐默认（12G->12288 MiB, 16G->16384 MiB）或恢复原厂默认
+sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh auto --reboot
+sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
+```
+
+> **与 `ace5pro-menghua-tool` 共存提示**：若当前使用工具箱 `V3.0.1`，建议先关闭工具箱内 ZRAM 接管开关以避免双端重复配置；工具箱 `V3.1.0` 将把 `ace5pro_lz4kds` 纳入自动让渡白名单并展示 `sddc_stat`。
 
 ---
 
@@ -39,7 +64,7 @@
 
 - [x] **阶段 L0**：PKR110 真机原厂 ZRAM 依赖拓扑、312 条导入符号与 7 条导出符号精确 CRC 只读勘探
 - [x] **阶段 L1**：独立仓搭建、ColorOS 17 防降级与 `kcompressd` 安全加固、七重 ELF/ABI/CRC 硬门禁与纯源码 CI 工作流
-- [ ] **阶段 L2**：KernelSU `preinit` 侧载封装、失败自动回退原厂与防循环保护
+- [x] **阶段 L2**：KernelSU `preinit` 侧载封装、失败自动回退原厂、防循环保护、离线沙箱自测与 CI 白名单打包（待 L3 真机验收后发版）
 - [ ] **阶段 L3**：Ace 5 Pro 真机冷启动、下游 3 模块零报错、`sddc_stat`、`zram-bench` 与梦华工具箱共存验收
 - [ ] **阶段 L4**：首个正式版发布并反哺 `ace5pro-menghua-tool V3.1.0`
 

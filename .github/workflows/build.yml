@@ -19,7 +19,12 @@ jobs:
       - name: Check Python tools syntax & JSON/symvers baselines
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/gen_symvers.py tools/align_export_crc.py tools/verify_zram_ko.py
+          python3 -m py_compile \
+            tools/gen_symvers.py \
+            tools/align_export_crc.py \
+            tools/verify_zram_ko.py \
+            tools/pack_module.py \
+            tools/test_module_offline.py
           python3 -m json.tool src/pkr110_exports.json >/dev/null
           test -f LICENSE
           grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
@@ -27,6 +32,13 @@ jobs:
           SYM_CNT=$(grep -vcE '^\s*(#|$)' src/pkr110.symvers)
           echo "pkr110.symvers active entries: $SYM_CNT"
           [ "$SYM_CNT" -ge 299 ]
+
+      - name: Run mksh/sh syntax gate & offline module sandbox tests
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mksh
+          python3 tools/test_module_offline.py --repo-root . --require-mksh
 
       - name: Reject any tracked binaries (.ko / .zip / .o / .o.d)
         run: |
@@ -163,5 +175,39 @@ jobs:
         with:
           name: pkr110-oplus_bsp_hybridswap_zram-ko
           path: _artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  pack-module:
+    name: Pack KernelSU preinit module ZIP (test artifact)
+    needs: [validate, build-ko]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download verified KO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pkr110-oplus_bsp_hybridswap_zram-ko
+          path: _ko
+
+      - name: Verify KO checksum & build allowlisted module ZIP
+        run: |
+          set -euo pipefail
+          (cd _ko && sha256sum -c oplus_bsp_hybridswap_zram.ko.sha256)
+          python3 tools/pack_module.py \
+            --repo-root . \
+            --ko _ko/oplus_bsp_hybridswap_zram.ko \
+            --out-dir _dist
+          ls -lh _dist/
+          unzip -l _dist/*.zip
+          cat _dist/*.sha256
+
+      - name: Upload test module ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkr110-ace5pro-lz4kds-module-zip
+          path: _dist/
           if-no-files-found: error
           retention-days: 14
