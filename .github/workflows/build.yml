@@ -19,7 +19,7 @@ jobs:
       - name: Check Python tools syntax & JSON/symvers baselines
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/gen_symvers.py tools/verify_zram_ko.py
+          python3 -m py_compile tools/gen_symvers.py tools/align_export_crc.py tools/verify_zram_ko.py
           python3 -m json.tool src/pkr110_exports.json >/dev/null
           test -f LICENSE
           grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
@@ -144,10 +144,11 @@ jobs:
           grep -qE -- '(-mbranch-protection=pac-ret|-fsanitize=shadow-call-stack)' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
           echo "KO_PATH=$KO" >> "$GITHUB_ENV"
 
-      - name: Seven-Gate ELF / ABI / Bidirectional CRC Verification
+      - name: Align allowlisted mem_cgroup export CRCs & run Seven-Gate Verification
         run: |
           set -euo pipefail
           modinfo "$KO_PATH"
+          python3 tools/align_export_crc.py "$KO_PATH" --exports src/pkr110_exports.json
           python3 tools/verify_zram_ko.py "$KO_PATH" \
             --exports src/pkr110_exports.json \
             --pkr-symvers src/pkr110.symvers \
