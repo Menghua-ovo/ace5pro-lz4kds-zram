@@ -504,8 +504,9 @@ static bool crystal_sddc_wb_state_install_locked(struct crystal_sddc *sddc,
 
 	xa_lock_irqsave(&sddc->wb_states, flags);
 	if (xas_load(&xas) == XA_ZERO_ENTRY) {
-		xas_store(&xas, state);
-		installed = !xas_error(&xas);
+		void *prev = __xa_store(&sddc->wb_states, index, state,
+					GFP_ATOMIC);
+		installed = !xa_is_err(prev);
 	}
 	xa_unlock_irqrestore(&sddc->wb_states, flags);
 	return installed;
@@ -526,8 +527,8 @@ static void *crystal_sddc_wb_state_erase_locked(struct crystal_sddc *sddc,
 	xa_lock_irqsave(&sddc->wb_states, flags);
 	entry = xas_load(&xas);
 	if (entry && entry != XA_ZERO_ENTRY && !xa_is_err(entry)) {
-		xas_store(&xas, NULL);
-		if (!xas_error(&xas))
+		void *prev = __xa_erase(&sddc->wb_states, index);
+		if (!xa_is_err(prev))
 			removed = entry;
 	}
 	xa_unlock_irqrestore(&sddc->wb_states, flags);
@@ -548,8 +549,8 @@ static bool crystal_sddc_xa_release_reservation(struct xarray *xa,
 
 	xa_lock_irqsave(xa, flags);
 	if (xas_load(&xas) == XA_ZERO_ENTRY) {
-		xas_store(&xas, NULL);
-		released = !xas_error(&xas);
+		void *prev = __xa_erase(xa, index);
+		released = !xa_is_err(prev);
 	}
 	xa_unlock_irqrestore(xa, flags);
 
@@ -571,8 +572,8 @@ static void *crystal_sddc_xa_erase_if(struct xarray *xa,
 
 	xa_lock_irqsave(xa, flags);
 	if (xas_load(&xas) == expected) {
-		xas_store(&xas, NULL);
-		if (!xas_error(&xas))
+		void *prev = __xa_erase(xa, index);
+		if (!xa_is_err(prev))
 			removed = expected;
 	}
 	xa_unlock_irqrestore(xa, flags);
@@ -668,8 +669,9 @@ static bool crystal_sddc_state_install_locked(struct crystal_sddc *sddc,
 	/* Consume only our reservation; never overwrite a concurrent node. */
 	xa_lock_irqsave(&sddc->slot_states, flags);
 	if (xas_load(&xas) == XA_ZERO_ENTRY) {
-		xas_store(&xas, state);
-		installed = !xas_error(&xas);
+		void *prev = __xa_store(&sddc->slot_states, index, state,
+					GFP_ATOMIC);
+		installed = !xa_is_err(prev);
 	}
 	xa_unlock_irqrestore(&sddc->slot_states, flags);
 
@@ -961,8 +963,9 @@ static bool crystal_sddc_ref_publish(struct crystal_sddc *sddc,
 	xas_set(&xas, ref->cookie.id);
 	xa_lock_irqsave(&sddc->refs, flags);
 	if (xas_load(&xas) == XA_ZERO_ENTRY) {
-		xas_store(&xas, ref);
-		published = !xas_error(&xas);
+		void *prev = __xa_store(&sddc->refs, ref->cookie.id, ref,
+					GFP_ATOMIC);
+		published = !xa_is_err(prev);
 	}
 	xa_unlock_irqrestore(&sddc->refs, flags);
 	return published;

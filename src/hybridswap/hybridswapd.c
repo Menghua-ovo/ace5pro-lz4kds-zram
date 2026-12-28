@@ -121,7 +121,11 @@ static void wake_all_swapd(void);
 #ifdef CONFIG_OPLUS_JANK
 extern u32 get_cpu_load(u32 win_cnt, struct cpumask *mask);
 #endif
-extern bool is_fg(int uid);
+/* PKR110 stock oplus_bsp_hybridswap_zram.ko defines a local stub is_fg() */
+bool __weak is_fg(int uid)
+{
+	return false;
+}
 
 inline u64 get_zram_wm_ratio_value(void)
 {
