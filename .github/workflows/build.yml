@@ -86,6 +86,8 @@ jobs:
 
           make -C "$KT" ARCH=arm64 LLVM=1 gki_defconfig
           "$KT/scripts/config" --file "$KT/.config" \
+            --set-str CONFIG_LOCALVERSION "-android15-8-o-4k" \
+            --disable CONFIG_LOCALVERSION_AUTO \
             --disable CONFIG_RUST \
             --disable CONFIG_ANDROID_BINDER_IPC_RUST \
             --disable CONFIG_ASHMEM_RUST \
