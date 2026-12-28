@@ -1,0 +1,25 @@
+# 严禁提交任何二进制内核模块、编译产物、打包 ZIP 或设备原始取证
+*.ko
+*.o
+*.o.d
+*.o.cmd
+*.mod
+*.mod.c
+*.mod.o
+*.order
+*.symvers.tmp
+Module.symvers
+modules.order
+.tmp_versions/
+.*.cmd
+*.zip
+*.tgz
+*.tar.gz
+work/
+dist/
+raw/
+_artifacts/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

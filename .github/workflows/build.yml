@@ -1,0 +1,164 @@
+name: Build PKR110 LZ4KDS ZRAM KO
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Static Source & Compliance Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Python tools syntax & JSON/symvers baselines
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/gen_symvers.py tools/verify_zram_ko.py
+          python3 -m json.tool src/pkr110_exports.json >/dev/null
+          test -f LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
+          grep -q "Version 2, June 1991" LICENSE
+          SYM_CNT=$(grep -vcE '^\s*(#|$)' src/pkr110.symvers)
+          echo "pkr110.symvers active entries: $SYM_CNT"
+          [ "$SYM_CNT" -ge 299 ]
+
+      - name: Reject any tracked binaries (.ko / .zip / .o / .o.d)
+        run: |
+          set -euo pipefail
+          BAD=$(git ls-files | grep -E '\.(ko|zip|o|o\.d|tgz)$' || true)
+          if [ -n "$BAD" ]; then
+            echo "::error::Forbidden binary or build artifact tracked in repository:"
+            echo "$BAD"
+            exit 1
+          fi
+          echo "Pure-source tree verified (0 binaries tracked)"
+
+  build-ko:
+    name: Build oplus_bsp_hybridswap_zram.ko (PKR110 6.6.118-android15-8-4k)
+    needs: validate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install LLVM/Clang & kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libelf-dev libdw-dev libssl-dev zlib1g-dev pkg-config kmod cpio dwarves file
+          if sudo apt-get install -y --no-install-recommends clang-19 lld-19 llvm-19; then
+            echo "LLVM_BIN=/usr/lib/llvm-19/bin" >> "$GITHUB_ENV"
+          elif sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18; then
+            echo "LLVM_BIN=/usr/lib/llvm-18/bin" >> "$GITHUB_ENV"
+          else
+            sudo apt-get install -y --no-install-recommends clang lld llvm
+            echo "LLVM_BIN=/usr/bin" >> "$GITHUB_ENV"
+          fi
+
+      - name: Shallow-clone OnePlusOSS Ace 5 Pro GKI 6.6.118 kernel & thp_zsmalloc header
+        run: |
+          set -euo pipefail
+          export PATH="${LLVM_BIN}:$PATH"
+          clang --version | head -n 2
+
+          KT=/tmp/kt_pkr110
+          rm -rf "$KT"
+          mkdir -p "$KT"
+          git -C "$KT" init -q
+          git -C "$KT" remote add origin https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8750.git
+          git -C "$KT" fetch --depth=1 origin oneplus/sm8750_b_16.0.0_oneplus_ace5_pro
+          git -C "$KT" checkout -q FETCH_HEAD
+
+          # Fetch only the official thp_zsmalloc header from OnePlusOSS modules repo
+          MODS=/tmp/op_mods
+          rm -rf "$MODS"
+          git clone --depth=1 --filter=blob:none --sparse \
+            --branch oneplus/sm8750_b_16.0.0_oneplus_ace5_pro \
+            https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750.git "$MODS"
+          git -C "$MODS" sparse-checkout set vendor/oplus/kernel/mm/thp_zsmalloc
+          test -f "$MODS/vendor/oplus/kernel/mm/thp_zsmalloc/zsmalloc.h"
+
+          make -C "$KT" ARCH=arm64 LLVM=1 gki_defconfig
+          "$KT/scripts/config" --file "$KT/.config" \
+            --disable CONFIG_RUST \
+            --disable CONFIG_ANDROID_BINDER_IPC_RUST \
+            --disable CONFIG_ASHMEM_RUST \
+            --disable CONFIG_RUST_INLINE_HELPERS \
+            --disable CONFIG_MODULE_SIG_PROTECT \
+            --disable CONFIG_MODULE_SIG_ALL
+          make -C "$KT" ARCH=arm64 LLVM=1 olddefconfig
+
+          echo "== Verify exact GKI 6.6.118 ABI flags =="
+          REQ_CFGS=(
+            "^CONFIG_CFI_CLANG=y$"
+            "^# CONFIG_CFI_PERMISSIVE is not set$"
+            "^CONFIG_SHADOW_CALL_STACK=y$"
+            "^CONFIG_DEBUG_INFO_BTF=y$"
+            "^CONFIG_DEBUG_INFO_BTF_MODULES=y$"
+            "^CONFIG_MODVERSIONS=y$"
+            "^CONFIG_KERNEL_MODE_NEON=y$"
+            "^CONFIG_ARM64_4K_PAGES=y$"
+            "^CONFIG_MODULE_SIG=y$"
+          )
+          for cfg in "${REQ_CFGS[@]}"; do
+            grep -qE "$cfg" "$KT/.config" || {
+              echo "::error::Missing required GKI ABI config: $cfg"
+              exit 1
+            }
+          done
+
+          # Strip .git so scripts/setlocalversion never appends '+' to vermagic
+          rm -rf "$KT/.git"
+
+          LOCALVERSION="" make -C "$KT" ARCH=arm64 LLVM=1 \
+            HOSTCFLAGS="-Wno-error=incompatible-pointer-types-discards-qualifiers" \
+            -j"$(nproc)" modules_prepare
+
+          python3 tools/gen_symvers.py "$KT" "$KT/Module.symvers" --override src/pkr110.symvers
+
+      - name: Compile oplus_bsp_hybridswap_zram.ko (LLVM, kCFI + PAC/SCS)
+        run: |
+          set -euo pipefail
+          export PATH="${LLVM_BIN}:$PATH"
+          KT=/tmp/kt_pkr110
+          STAGE=/tmp/build_mm
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/thp_zsmalloc" "$STAGE/hybridswap_zram"
+          cp /tmp/op_mods/vendor/oplus/kernel/mm/thp_zsmalloc/zsmalloc.h "$STAGE/thp_zsmalloc/zsmalloc.h"
+          cp -a src/. "$STAGE/hybridswap_zram/"
+
+          LOCALVERSION="" make -C "$KT" ARCH=arm64 LLVM=1 \
+            M="$STAGE/hybridswap_zram" -j"$(nproc)" modules
+
+          KO="$STAGE/hybridswap_zram/oplus_bsp_hybridswap_zram.ko"
+          ls -lh "$KO"
+          grep -q -- '-fsanitize=kcfi' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
+          grep -qE -- '(-mbranch-protection=pac-ret|-fsanitize=shadow-call-stack)' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
+          echo "KO_PATH=$KO" >> "$GITHUB_ENV"
+
+      - name: Seven-Gate ELF / ABI / Bidirectional CRC Verification
+        run: |
+          set -euo pipefail
+          modinfo "$KO_PATH"
+          python3 tools/verify_zram_ko.py "$KO_PATH" \
+            --exports src/pkr110_exports.json \
+            --pkr-symvers src/pkr110.symvers \
+            --build-symvers /tmp/kt_pkr110/Module.symvers
+          mkdir -p _artifacts
+          cp -f "$KO_PATH" _artifacts/oplus_bsp_hybridswap_zram.ko
+          (cd _artifacts && sha256sum oplus_bsp_hybridswap_zram.ko > oplus_bsp_hybridswap_zram.ko.sha256)
+          cat _artifacts/oplus_bsp_hybridswap_zram.ko.sha256
+
+      - name: Upload built KO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkr110-oplus_bsp_hybridswap_zram-ko
+          path: _artifacts/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,23 @@
+# `ace5pro-lz4kds-zram` 仓库开发与安全红线
+
+- **仓库定位**：一加 Ace 5 Pro（`PKR110` / `SM8750` / GKI `6.6.118-android15-8-4k`）独立开源 `LZ4KDS`（LZ4KD + SDDC）ZRAM 内存压缩侧载模块（KernelSU 模块 ID：`ace5pro_lz4kds`）。
+- **许可证**：`GNU GPL-2.0-only`（完整保留上游 OPPO/OnePlusOSS、Huawei HiSilicon、Crystal HybridSwap / `whitewhale0612` / `Wcoom`、`jkHXQ (codxe)`、`tanxue0118` 版权与致谢）。
+
+## 不可触碰的工程红线
+
+1. **纯源码可重现构建，严禁入库二进制**：
+   - 严禁向本仓库提交任何 `.ko`（包括原厂 `oplus_bsp_zsmalloc.ko`、自编 `oplus_bsp_hybridswap_zram.ko`）或 `.zip` 产物；
+   - 所有发布产物必须由 GitHub Actions 从本仓源码在 `OnePlusOSS` SM8750 GKI `6.6.118` 内核树上实时编译产出。
+2. **双向符号与 ABI 硬门禁（`tools/verify_zram_ko.py`）**：
+   - `vermagic` KMI 必须匹配 `6.6.118-android15-8`；
+   - `.gnu.linkonce.this_module == 0x600`（`init_module == 0x188`、`cleanup_module == 0x5b8`）；
+   - kCFI（`init_module - 4 == 0x36b1c5a6`）、`.note.gnu.property` PAC=1、栈金丝雀偏移 `== 1568`；
+   - 全部导入符号必须存在于 `src/pkr110.symvers`（仅依赖 `vmlinux` + `oplus_bsp_zsmalloc`）且 `__versions` CRC 全量非零、逐项匹配；
+   - 全部 7 个下游必需导出符号必须存在于 `__ksymtab`/`__ksymtab_gpl` 且 `__kcrctab`/`__kcrctab_gpl` CRC 与 `src/pkr110_exports.json` 100% 匹配，确保 `oplus_bsp_zram_opt` / `oplus_exit_mm_optimize` / `oplus_bsp_fg_protect` 零报错加载。
+3. **Fail-Closed 防变砖原则（阶段 L2）**：
+   - 仅运行内存侧载，绝不修改任何系统分区；
+   - 直接复用机内原厂 `/vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko`；
+   - 加载失败自动回退原厂 `/vendor_dlkm/lib/modules/oplus_bsp_hybridswap_zram.ko`，结合 KSU `preinit` 连续失败熔断与 `boot_id` 校验。
+4. **协同边界**：
+   - 与 `ace5pro-menghua-tool`（梦华工具箱）保持独立仓库职责隔离；
+   - 未经梦华sensei明确确认，严禁 `git commit` / `git push` / 打 Tag / 刷机 / 重启。
