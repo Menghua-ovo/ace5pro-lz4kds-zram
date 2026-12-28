@@ -14,6 +14,8 @@ MODID="ace5pro_lz4kds"
 : "${LZ4KDS_KSUD:=${LZ4KDS_ROOT_PREFIX}/data/adb/ksu/bin/ksud}"
 : "${LZ4KDS_BOOT_WAIT_LOOPS:=45}"
 : "${LZ4KDS_BOOT_WAIT_STEP:=2}"
+: "${LZ4KDS_ZRAM_WAIT_LOOPS:=15}"
+: "${LZ4KDS_ZRAM_WAIT_STEP:=1}"
 
 LOG_DIR="$LZ4KDS_MODDIR/logs"
 BOOT_LOG="$LOG_DIR/boot.log"
@@ -33,6 +35,20 @@ while [ "$i" -lt "$LZ4KDS_BOOT_WAIT_LOOPS" ]; do
 	fi
 	sleep "$LZ4KDS_BOOT_WAIT_STEP"
 	i=$((i + 1))
+done
+
+# Wait briefly for init.oplus.nandswap.sh to initialize zram0 disksize & trigger IO self-test
+j=0
+while [ "$j" -lt "$LZ4KDS_ZRAM_WAIT_LOOPS" ]; do
+	if [ "${LZ4KDS_SKIP_ZRAM_WAIT:-0}" = "1" ]; then
+		break
+	fi
+	_ds=$(cat "$LZ4KDS_ZRAM0/disksize" 2>/dev/null | tr -d '\r\n')
+	if [ -n "$_ds" ] && [ "$_ds" != "0" ]; then
+		break
+	fi
+	sleep "$LZ4KDS_ZRAM_WAIT_STEP"
+	j=$((j + 1))
 done
 
 # Deduplicate per boot via kernel boot_id

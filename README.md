@@ -3,7 +3,8 @@
 一加 Ace 5 Pro（`PKR110` / `SM8750` / GKI `6.6.118-android15-8-4k`）纯开源 **LZ4KDS（LZ4KD + SDDC）** ZRAM 内存压缩侧载模块（KernelSU 模块 ID：`ace5pro_lz4kds`）。
 
 - **许可证**：`GNU GPL-2.0-only`（见 [LICENSE](LICENSE)）
-- **定位**：独立开源仓库、纯源码 GitHub Actions 可重现构建、严禁入库任何预编译或原厂闭源 `.ko`；与 [ace5pro-menghua-tool](https://github.com/Menghua-ovo/ace5pro-menghua-tool) 保持风险边界隔离与友好共存。
+- **定位**：独立开源仓库、纯源码 GitHub Actions 可重现构建、严禁入库任何预编译或原厂闭源 `.ko`。
+  - > **版本形态提示**：完整整合版（含 WebUI 开关、`sddc_stat` 实时监控与一键禁用还原）将内置于 [**ace5pro-menghua-tool V3.1.0+**](https://github.com/Menghua-ovo/ace5pro-menghua-tool)；本独立仓（`ace5pro_lz4kds`）面向**仅需纯 ZRAM 侧载**的用户，并与梦华工具箱保持自动让渡与零冲突共存。
 - **目标内核基线**：`6.6.118-android15-8-*-4k`（Android 15–17 / ColorOS 15–17，AArch64 4K 页，LLVM + kCFI + PAC/SCS + BTF_MODULES）。
 
 ---
@@ -25,6 +26,22 @@
 
 ---
 
+## PKR110 真机实测基准（512 MiB 真实换出内存样本）
+
+在一加 Ace 5 Pro（`PKR110` / ColorOS 17 / `6.6.118-android15-8-4k`）上，使用 `whitewhale0612/zram-bench` 的 `mkcorpus` + `fio`（4 线程直接随机读）对同一份 512 MiB 真实 `zram0` 换出样本实测对比：
+
+| 算法 | 512 MiB 写入 | 实际占物理 RAM | 压缩比 (`orig/comp`) | 4K 随机读 / 延迟 | 16K 随机读 / 延迟 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `lz4`（原厂默认） | 307 MiB/s | 208.4 MiB | 2.523x | 3930.9 MiB/s / 3.68 µs | 5040.9 MiB/s / 12.12 µs |
+| `zstdn_o`（ColorOS 高压缩） | 121 MiB/s | 164.2 MiB | 3.216x | 1920.3 MiB/s / 7.83 µs | 2299.6 MiB/s / 26.85 µs |
+| `lz4kd`（LZ4KD） | 278 MiB/s | 205.9 MiB | 2.552x | **4420.3 MiB/s / 3.24 µs** | **5779.3 MiB/s / 10.51 µs** |
+| **`lz4kds`（LZ4KD + SDDC）** | **235 MiB/s** | **147.8 MiB** | **3.570x** | **3222.0 MiB/s / 4.57 µs** | **3979.0 MiB/s / 15.41 µs** |
+
+- 相比原厂 `zstdn_o`：**物理内存再省 10.0%**，写入快 **+94%**，4K/16K 随机读吞吐高 **+67.8% / +73.0%**、平均延迟降 **-41.6% / -42.6%**；
+- 相比原厂 `lz4`：**物理内存暴省 29.1%**，4K 延迟仅增加 `0.89 µs`；开机日常使用实测综合压缩比可达 **5.04x**，`conversion_failures=0` / `decode_failures=0`。
+
+---
+
 ## 模块使用与诊断（CLI）
 
 刷入模块并重启后，可通过内置 `zramctl.sh` 查看 `sddc_stat`/`mm_stat`/自检码/下游 3 模块状态，或安全调整容量与算法（大整数全程使用 `awk` 防 `mksh` 32 位溢出）：
@@ -42,7 +59,7 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh auto --reboot
 sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 ```
 
-> **与 `ace5pro-menghua-tool` 共存提示**：若当前使用工具箱 `V3.0.1`，建议先关闭工具箱内 ZRAM 接管开关以避免双端重复配置；工具箱 `V3.1.0` 将把 `ace5pro_lz4kds` 纳入自动让渡白名单并展示 `sddc_stat`。
+> **与 `ace5pro-menghua-tool` 共存提示**：若当前使用工具箱 `V3.0.1`，建议关闭工具箱内 ZRAM 接管开关以避免双端重复配置；工具箱 `V3.1.0+` 将把 `ace5pro_lz4kds` 纳入自动让渡白名单并展示 `sddc_stat`（同时提供零侵入内置合体版，已安装本独立模块时会自动让渡并禁止双加载）。
 
 ---
 
@@ -65,8 +82,8 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 - [x] **阶段 L0**：PKR110 真机原厂 ZRAM 依赖拓扑、312 条导入符号与 7 条导出符号精确 CRC 只读勘探
 - [x] **阶段 L1**：独立仓搭建、ColorOS 17 防降级与 `kcompressd` 安全加固、七重 ELF/ABI/CRC 硬门禁与纯源码 CI 工作流
 - [x] **阶段 L2**：KernelSU `preinit` 侧载封装、失败自动回退原厂、防循环保护、离线沙箱自测与 CI 白名单打包（待 L3 真机验收后发版）
-- [ ] **阶段 L3**：Ace 5 Pro 真机冷启动、下游 3 模块零报错、`sddc_stat`、`zram-bench` 与梦华工具箱共存验收
-- [ ] **阶段 L4**：首个正式版发布并反哺 `ace5pro-menghua-tool V3.1.0`
+- [x] **阶段 L3**：Ace 5 Pro 真机冷启动（`0.91s` preinit / `20ms` 接管）、下游 3 模块零报错、`sddc_stat`、四算法 512 MiB 基准、CLI 同步与 `disable/enable` 清理还原全绿验收
+- [x] **阶段 L4**：首个正式版（`v1.0.0`）发版并反哺 `ace5pro-menghua-tool V3.1.0`
 
 ---
 

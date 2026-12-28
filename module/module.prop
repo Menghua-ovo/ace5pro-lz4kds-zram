@@ -1,6 +1,6 @@
 id=ace5pro_lz4kds
 name=Ace 5 Pro LZ4KDS ZRAM
-version=v1.0.0-alpha.1
-versionCode=100001
+version=v1.0.0
+versionCode=100100
 author=Menghua-ovo
 description=一加 Ace 5 Pro (PKR110 / 6.6.118-android15-8-4k) 纯开源 LZ4KD + SDDC 内存压缩侧载模块｜preinit 最早接管并复用原厂 zsmalloc｜默认 1:1 运存对齐容量｜失败自动回退原厂｜卸载即还原
