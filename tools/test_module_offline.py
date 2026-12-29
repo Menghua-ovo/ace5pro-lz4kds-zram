@@ -77,7 +77,7 @@ exit 0
     write_text_lf(path, script, executable=True)
 
 
-def make_fake_ko(path: Path) -> None:
+def make_fake_ko(path: Path, tag: bytes = b"") -> None:
     # Minimal 64-byte ELF64 little-endian AArch64 header for packager header gate
     hdr = bytearray(64)
     hdr[0:4] = b"\x7fELF"
@@ -87,7 +87,86 @@ def make_fake_ko(path: Path) -> None:
     struct.pack_into("<H", hdr, 16, 1)    # ET_REL
     struct.pack_into("<H", hdr, 18, 183)  # EM_AARCH64
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(bytes(hdr))
+    path.write_bytes(bytes(hdr) + tag)
+
+
+def make_elf_with_versions(path: Path, entries: list[tuple[str, int]]) -> None:
+    """Build a valid minimal ELF64 AArch64 relocatable object with .shstrtab and __versions."""
+    shstrtab = b"\x00.shstrtab\x00__versions\x00"
+    vbuf = bytearray()
+    for sym, crc in entries:
+        rec = bytearray(64)
+        struct.pack_into("<Q", rec, 0, crc & 0xFFFFFFFF)
+        sb = sym.encode("ascii")[:55]
+        rec[8 : 8 + len(sb)] = sb
+        vbuf.extend(rec)
+
+    ehdr_sz = 64
+    shstr_off = ehdr_sz
+    ver_off = shstr_off + ((len(shstrtab) + 7) & ~7)
+    shoff = ver_off + len(vbuf)
+
+    ehdr = bytearray(ehdr_sz)
+    ehdr[0:4] = b"\x7fELF"
+    ehdr[4] = 2   # ELFCLASS64
+    ehdr[5] = 1   # ELFDATA2LSB
+    ehdr[6] = 1   # EV_CURRENT
+    struct.pack_into("<H", ehdr, 16, 1)      # ET_REL
+    struct.pack_into("<H", ehdr, 18, 183)    # EM_AARCH64
+    struct.pack_into("<I", ehdr, 20, 1)      # e_version
+    struct.pack_into("<Q", ehdr, 40, shoff)  # e_shoff
+    struct.pack_into("<H", ehdr, 52, ehdr_sz)
+    struct.pack_into("<H", ehdr, 58, 64)     # e_shentsize
+    struct.pack_into("<H", ehdr, 60, 3)      # e_shnum (NULL, .shstrtab, __versions)
+    struct.pack_into("<H", ehdr, 62, 1)      # e_shstrndx
+
+    # Section headers (3 * 64 bytes)
+    sh_null = bytes(64)
+    sh_str = struct.pack(
+        "<IIQQQQIIQQ",
+        1,              # sh_name -> ".shstrtab"
+        3,              # SHT_STRTAB
+        0, 0,
+        shstr_off, len(shstrtab),
+        0, 0, 1, 0,
+    )
+    sh_ver = struct.pack(
+        "<IIQQQQIIQQ",
+        11,             # sh_name -> "__versions"
+        1,              # SHT_PROGBITS
+        2, 0,
+        ver_off, len(vbuf),
+        0, 0, 8, 64,
+    )
+
+    blob = bytearray(ehdr)
+    blob.extend(shstrtab)
+    blob.extend(b"\x00" * (ver_off - len(blob)))
+    blob.extend(vbuf)
+    blob.extend(sh_null)
+    blob.extend(sh_str)
+    blob.extend(sh_ver)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes(blob))
+
+
+C17_MEMCG_VERSIONS = [
+    ("get_next_memcg", 0x5479186F),
+    ("get_next_memcg_break", 0x3456AB52),
+    ("get_mem_cgroup_app_name", 0x624F07CB),
+    ("get_mem_cgroup_app_uid", 0xD4BE919D),
+]
+
+C16_MEMCG_VERSIONS = [
+    ("get_next_memcg", 0xCD830FEC),
+    ("get_next_memcg_break", 0x044200E2),
+    ("get_mem_cgroup_app_name", 0x1D4A9CCD),
+    ("get_mem_cgroup_app_uid", 0xF866E752),
+]
+
+ZRAM_OPT_VERSIONS = [
+    ("free_zram_is_ok", 0x6707077B),
+]
 
 
 def test_static_syntax_and_line_endings(repo: Path, require_mksh: bool) -> None:
@@ -159,15 +238,40 @@ def prepare_modpath(repo: Path, modpath: Path) -> None:
     if modpath.exists():
         shutil.rmtree(modpath)
     shutil.copytree(repo / "module", modpath)
-    make_fake_ko(modpath / "preinit/oplus_bsp_hybridswap_zram.ko")
+    make_fake_ko(modpath / "lib/oplus_bsp_hybridswap_zram_c17.ko", tag=b"VARIANT_C17")
+    make_fake_ko(modpath / "lib/oplus_bsp_hybridswap_zram_c16.ko", tag=b"VARIANT_C16")
+
+
+def setup_vendor_modules(root: Path, mode: str) -> None:
+    vdir = root / "vendor_dlkm/lib/modules"
+    if vdir.exists():
+        shutil.rmtree(vdir)
+    vdir.mkdir(parents=True)
+    (vdir / "oplus_bsp_zsmalloc.ko").write_bytes(b"fake")
+    if mode == "c17":
+        make_elf_with_versions(vdir / "oplus_exit_mm_optimize.ko", C17_MEMCG_VERSIONS)
+        make_elf_with_versions(vdir / "oplus_bsp_fg_protect.ko", C17_MEMCG_VERSIONS[:2])
+        make_elf_with_versions(vdir / "oplus_bsp_zram_opt.ko", ZRAM_OPT_VERSIONS)
+    elif mode == "c16":
+        make_elf_with_versions(vdir / "oplus_exit_mm_optimize.ko", C16_MEMCG_VERSIONS)
+        make_elf_with_versions(vdir / "oplus_bsp_fg_protect.ko", C16_MEMCG_VERSIONS[:2])
+        make_elf_with_versions(vdir / "oplus_bsp_zram_opt.ko", ZRAM_OPT_VERSIONS)
+    elif mode == "c15":
+        make_elf_with_versions(vdir / "oplus_bsp_zram_opt.ko", ZRAM_OPT_VERSIONS)
+    elif mode == "unknown_crc":
+        make_elf_with_versions(vdir / "oplus_exit_mm_optimize.ko", [("get_next_memcg", 0xDEADBEEF)])
+    elif mode == "conflict_crc":
+        make_elf_with_versions(vdir / "oplus_exit_mm_optimize.ko", C17_MEMCG_VERSIONS)
+        make_elf_with_versions(vdir / "oplus_bsp_fg_protect.ko", C16_MEMCG_VERSIONS[:2])
+    elif mode == "c15_bad_zram_opt":
+        make_elf_with_versions(vdir / "oplus_bsp_zram_opt.ko", [("free_zram_is_ok", 0x11223344)])
 
 
 def test_customize_sandbox(repo: Path, shell_bin: str) -> None:
     print(f"== [2/6] customize.sh sandbox tests ({Path(shell_bin).name}) ==")
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
-        (root / "vendor_dlkm/lib/modules").mkdir(parents=True)
-        (root / "vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko").write_bytes(b"fake")
+        setup_vendor_modules(root, "c17")
         (root / "metadata").mkdir(parents=True)
         (root / "data/adb/modules").mkdir(parents=True)
         make_mock_ksud(root / "data/adb/ksu/bin/ksud", root)
@@ -192,27 +296,59 @@ def test_customize_sandbox(repo: Path, shell_bin: str) -> None:
         r = run_customize(repo, root, modpath, uname_r="6.6.118-android15-9-wrong-4k", shell_bin=shell_bin)
         assert_true(r.returncode != 0 and "KMI" in r.stderr, f"expected KMI abort: {r.stderr}")
 
-        # Positive 16G RAM -> 16384 MiB + conflict & menghua_ace5pro advisories
+        r = run_customize(repo, root, modpath, uname_r="6.6.abc-android15-8-wrong-4k", shell_bin=shell_bin)
+        assert_true(r.returncode != 0 and "KMI" in r.stderr, f"expected non-numeric KMI abort: {r.stderr}")
+
+        # Positive C17 + 16G RAM -> 16384 MiB + c17 variant + cleanup lib/
         (root / "data/adb/modules/lz4kds").mkdir(parents=True)
         (root / "data/adb/modules/menghua_ace5pro").mkdir(parents=True)
         r = run_customize(repo, root, modpath, shell_bin=shell_bin)
-        assert_true(r.returncode == 0, f"16G install failed: {r.stderr}\n{r.stdout}")
+        assert_true(r.returncode == 0, f"16G C17 install failed: {r.stderr}\n{r.stdout}")
         conf16 = (modpath / "preinit/preinit.conf").read_text(encoding="utf-8")
         assert_true("zram_size_mb=16384 zram_algo=lz4kds" in conf16, f"expected 16384 in conf:\n{conf16}")
         assert_true("insmod /vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko" in conf16, "missing stock zsmalloc")
         assert_true("[lz4kds]" in r.stdout and "[menghua_ace5pro]" in r.stdout, f"missing advisories:\n{r.stdout}")
+        assert_true(b"VARIANT_C17" in (modpath / "preinit/oplus_bsp_hybridswap_zram.ko").read_bytes(), "expected C17 KO selected")
+        assert_true((modpath / "ko_variant").read_text(encoding="utf-8").strip() == "c17", "expected ko_variant=c17")
+        assert_true(not (modpath / "lib").exists(), "lib/ should be cleaned up after variant selection")
         pack_module.validate_preinit_conf(conf16)
 
-        # Positive 12G RAM -> 12288 MiB
+        # Positive C16 (6.6.89-android15-8-*) + 12G RAM -> 12288 MiB + c16 variant
+        setup_vendor_modules(root, "c16")
         write_text_lf(root / "proc/meminfo", "MemTotal:       11450000 kB\n")
         prepare_modpath(repo, modpath)
-        r = run_customize(repo, root, modpath, shell_bin=shell_bin)
-        assert_true(r.returncode == 0, f"12G install failed: {r.stderr}")
+        r = run_customize(
+            repo, root, modpath,
+            uname_r="6.6.89-android15-8-g1234567890ab-abogki12345-4k",
+            shell_bin=shell_bin,
+        )
+        assert_true(r.returncode == 0, f"12G C16 install failed: {r.stderr}\n{r.stdout}")
         conf12 = (modpath / "preinit/preinit.conf").read_text(encoding="utf-8")
         assert_true("zram_size_mb=12288 zram_algo=lz4kds" in conf12, f"expected 12288 in conf:\n{conf12}")
+        assert_true(b"VARIANT_C16" in (modpath / "preinit/oplus_bsp_hybridswap_zram.ko").read_bytes(), "expected C16 KO selected")
+        assert_true((modpath / "ko_variant").read_text(encoding="utf-8").strip() == "c16", "expected ko_variant=c16")
         pack_module.validate_preinit_conf(conf12)
 
+        # Positive C15 slim topology (only oplus_bsp_zram_opt.ko) -> c16 variant
+        setup_vendor_modules(root, "c15")
+        prepare_modpath(repo, modpath)
+        r = run_customize(
+            repo, root, modpath,
+            uname_r="6.6.56-android15-8-g00001111-4k",
+            shell_bin=shell_bin,
+        )
+        assert_true(r.returncode == 0, f"C15 install failed: {r.stderr}\n{r.stdout}")
+        assert_true(b"VARIANT_C16" in (modpath / "preinit/oplus_bsp_hybridswap_zram.ko").read_bytes(), "expected C16 KO for C15")
+
+        # Negative Fail-Closed CRC gates: unknown, conflicting, bad C15 zram_opt
+        for bad_mode in ("unknown_crc", "conflict_crc", "c15_bad_zram_opt"):
+            setup_vendor_modules(root, bad_mode)
+            prepare_modpath(repo, modpath)
+            r = run_customize(repo, root, modpath, shell_bin=shell_bin)
+            assert_true(r.returncode != 0 and "CRC" in r.stderr, f"expected Fail-Closed CRC abort for {bad_mode}: {r.stderr}")
+
         # Upgrade preserves existing custom size & algo
+        setup_vendor_modules(root, "c17")
         write_text_lf(
             root / "data/adb/modules/ace5pro_lz4kds/preinit/preinit.conf",
             "insmod /vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko\n"
@@ -229,7 +365,7 @@ def test_customize_sandbox(repo: Path, shell_bin: str) -> None:
         prepare_modpath(repo, modpath)
         r = run_customize(repo, root, modpath, shell_bin=shell_bin)
         assert_true(r.returncode != 0 and "zsmalloc" in r.stderr, f"expected missing zsmalloc abort: {r.stderr}")
-    print("  PASS: all negative gates, 12G/16G 1:1 defaults, upgrade preservation & advisories")
+    print("  PASS: negative gates, C17/C16/C15 auto-routing, Fail-Closed CRC rejection, 12G/16G & upgrade")
 
 
 def test_service_sandbox(repo: Path, shell_bin: str) -> None:
@@ -291,6 +427,16 @@ def test_service_sandbox(repo: Path, shell_bin: str) -> None:
         assert_true(r3.returncode == 0, f"service.sh DEGRADED failed: {r3.stderr}")
         st3 = (moddir / "logs/last_status.env").read_text(encoding="utf-8")
         assert_true("STATE=DEGRADED\n" in st3 and "DOWNSTREAM_OK=0\n" in st3, st3)
+
+        # C15 slim downstream topology (only oplus_bsp_zram_opt.ko present on ROM -> still ACTIVE)
+        write_text_lf(root / "proc/sys/kernel/random/boot_id", "boot-2500\n")
+        setup_vendor_modules(root, "c15")
+        write_text_lf(root / "proc/modules", "oplus_bsp_zram_opt 16384 0 - Live 0x0\n")
+        write_text_lf(moddir / "ko_variant", "c16\n")
+        r3b = run_cmd([shell_bin, str(moddir / "service.sh")], env=env)
+        assert_true(r3b.returncode == 0, f"service.sh C15 ACTIVE failed: {r3b.stderr}")
+        st3b = (moddir / "logs/last_status.env").read_text(encoding="utf-8")
+        assert_true("STATE=ACTIVE\n" in st3b and "DOWNSTREAM_OK=1\n" in st3b and "KO_VARIANT=c16\n" in st3b, st3b)
 
         # FALLBACK_STOCK (no selftest_codec and no sddc_stat)
         write_text_lf(root / "proc/sys/kernel/random/boot_id", "boot-3333\n")
@@ -387,21 +533,32 @@ def test_zramctl_sandbox(repo: Path, shell_bin: str) -> None:
 
 
 def test_packager_e2e(repo: Path) -> None:
-    print("== [6/6] pack_module.py allowlist packaging E2E test ==")
+    print("== [6/6] pack_module.py dual-variant allowlist packaging E2E test ==")
     with tempfile.TemporaryDirectory() as td:
         td_path = Path(td)
-        fake_ko = td_path / "oplus_bsp_hybridswap_zram.ko"
-        make_fake_ko(fake_ko)
+        fake_c17 = td_path / "oplus_bsp_hybridswap_zram_c17.ko"
+        fake_c16 = td_path / "oplus_bsp_hybridswap_zram_c16.ko"
+        make_fake_ko(fake_c17, tag=b"C17")
+        make_fake_ko(fake_c16, tag=b"C16")
         out_dir = td_path / "dist"
         rc = pack_module.main(
-            ["--repo-root", str(repo), "--ko", str(fake_ko), "--out-dir", str(out_dir)]
+            [
+                "--repo-root",
+                str(repo),
+                "--ko-c17",
+                str(fake_c17),
+                "--ko-c16",
+                str(fake_c16),
+                "--out-dir",
+                str(out_dir),
+            ]
         )
         assert_true(rc == 0, "pack_module.main failed")
         zips = list(out_dir.glob("*.zip"))
         assert_true(len(zips) == 1, f"expected 1 zip, got {zips}")
         sha_file = out_dir / f"{zips[0].name}.sha256"
         assert_true(sha_file.is_file(), "missing .sha256 file")
-    print("  PASS: deterministic allowlist ZIP & .sha256 verified")
+    print("  PASS: deterministic dual-variant allowlist ZIP & .sha256 verified")
 
 
 def main(argv: list[str]) -> int:

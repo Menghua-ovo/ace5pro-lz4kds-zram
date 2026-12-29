@@ -9,6 +9,7 @@ MODID="ace5pro_lz4kds"
 : "${LZ4KDS_SYS_MOD:=${LZ4KDS_ROOT_PREFIX}/sys/module/oplus_bsp_hybridswap_zram}"
 : "${LZ4KDS_ZRAM0:=${LZ4KDS_ROOT_PREFIX}/sys/block/zram0}"
 : "${LZ4KDS_PROC_MODULES:=${LZ4KDS_ROOT_PREFIX}/proc/modules}"
+: "${LZ4KDS_VENDOR_MODULES_DIR:=${LZ4KDS_ROOT_PREFIX}/vendor_dlkm/lib/modules}"
 : "${LZ4KDS_BOOT_ID_FILE:=${LZ4KDS_ROOT_PREFIX}/proc/sys/kernel/random/boot_id}"
 : "${LZ4KDS_UPTIME_FILE:=${LZ4KDS_ROOT_PREFIX}/proc/uptime}"
 : "${LZ4KDS_KSUD:=${LZ4KDS_ROOT_PREFIX}/data/adb/ksu/bin/ksud}"
@@ -93,11 +94,17 @@ MM_STAT=$(cat "$LZ4KDS_ZRAM0/mm_stat" 2>/dev/null | tr -d '\r\n')
 SDDC_PRESENT=0
 [ -r "$LZ4KDS_ZRAM0/sddc_stat" ] && SDDC_PRESENT=1
 
-# Verify all 3 stock downstream consumers of oplus_bsp_hybridswap_zram
+# Verify stock downstream consumers present on this ROM (C15 may omit exit_mm / fg_protect)
 DOWNSTREAM_OK=1
 DOWNSTREAM_MISSING=""
 DOWNSTREAM_LIST=""
+HAS_VENDOR_DIR=0
+[ -d "$LZ4KDS_VENDOR_MODULES_DIR" ] && HAS_VENDOR_DIR=1
 for dm in oplus_bsp_zram_opt oplus_exit_mm_optimize oplus_bsp_fg_protect; do
+	if [ "$HAS_VENDOR_DIR" = "1" ] && [ ! -f "$LZ4KDS_VENDOR_MODULES_DIR/${dm}.ko" ]; then
+		DOWNSTREAM_LIST="${DOWNSTREAM_LIST}${DOWNSTREAM_LIST:+ }${dm}=absent"
+		continue
+	fi
 	if [ -r "$LZ4KDS_PROC_MODULES" ] && grep -q "^${dm} " "$LZ4KDS_PROC_MODULES" 2>/dev/null; then
 		DOWNSTREAM_LIST="${DOWNSTREAM_LIST}${DOWNSTREAM_LIST:+ }${dm}=ok"
 	elif [ -e "$LZ4KDS_SYS_MOD/holders/$dm" ]; then
@@ -108,6 +115,9 @@ for dm in oplus_bsp_zram_opt oplus_exit_mm_optimize oplus_bsp_fg_protect; do
 		DOWNSTREAM_LIST="${DOWNSTREAM_LIST}${DOWNSTREAM_LIST:+ }${dm}=missing"
 	fi
 done
+
+KO_VARIANT="unknown"
+[ -r "$LZ4KDS_MODDIR/ko_variant" ] && KO_VARIANT=$(cat "$LZ4KDS_MODDIR/ko_variant" 2>/dev/null | tr -d '\r\n')
 
 # Classify boot takeover state
 STATE="UNKNOWN"
@@ -133,7 +143,7 @@ BUILD_INC=$(getprop ro.build.version.incremental 2>/dev/null | tr -d '\r\n')
 KERNEL_REL=$(uname -r 2>/dev/null | tr -d '\r\n')
 
 {
-	echo "=== boot_id=${CUR_BOOT_ID:-unknown} uptime=${UPTIME:-?} state=$STATE build=${BUILD_INC:-?} kernel=${KERNEL_REL:-?}"
+	echo "=== boot_id=${CUR_BOOT_ID:-unknown} uptime=${UPTIME:-?} state=$STATE variant=$KO_VARIANT build=${BUILD_INC:-?} kernel=${KERNEL_REL:-?}"
 	echo "selftest: codec=${CODEC_ST:-none} io=${IO_ST:-none} nodegrade=${NODEGRADE:-none} param_algo=${ZRAM_ALGO_PARM:-none} param_size_mb=${ZRAM_SIZE_PARM:-none}"
 	echo "zram0: disksize=${DISKSIZE:-0} (${DISKSIZE_MB} MiB) active_algo=${ACTIVE_ALGO:-none} comp=${COMP_RAW:-none}"
 	echo "downstream: ok=$DOWNSTREAM_OK ($DOWNSTREAM_LIST)"
@@ -151,6 +161,7 @@ tail -n 240 "$BOOT_LOG" >"$BOOT_LOG.tmp" 2>/dev/null && mv "$BOOT_LOG.tmp" "$BOO
 # Machine-readable snapshot for zramctl.sh and external tools (read-only contract)
 {
 	echo "STATE=$STATE"
+	echo "KO_VARIANT=$KO_VARIANT"
 	echo "BOOT_ID=${CUR_BOOT_ID:-}"
 	echo "SELFTEST_CODEC=${CODEC_ST:-}"
 	echo "SELFTEST_IO=${IO_ST:-}"

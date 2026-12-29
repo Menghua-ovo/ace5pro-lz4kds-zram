@@ -16,6 +16,7 @@ MODID="ace5pro_lz4kds"
 : "${LZ4KDS_SYS_MOD:=${LZ4KDS_ROOT_PREFIX}/sys/module/oplus_bsp_hybridswap_zram}"
 : "${LZ4KDS_ZRAM0:=${LZ4KDS_ROOT_PREFIX}/sys/block/zram0}"
 : "${LZ4KDS_PROC_MODULES:=${LZ4KDS_ROOT_PREFIX}/proc/modules}"
+: "${LZ4KDS_VENDOR_MODULES_DIR:=${LZ4KDS_ROOT_PREFIX}/vendor_dlkm/lib/modules}"
 : "${LZ4KDS_PROC_SWAPS:=${LZ4KDS_ROOT_PREFIX}/proc/swaps}"
 : "${LZ4KDS_MEMINFO:=${LZ4KDS_ROOT_PREFIX}/proc/meminfo}"
 : "${LZ4KDS_KSUD:=${LZ4KDS_ROOT_PREFIX}/data/adb/ksu/bin/ksud}"
@@ -178,8 +179,10 @@ cmd_status() {
 		fi
 	fi
 
+	KO_VAR="unknown"
+	[ -r "$LZ4KDS_MODDIR/ko_variant" ] && KO_VAR=$(cat "$LZ4KDS_MODDIR/ko_variant" 2>/dev/null | tr -d '\r\n')
 	echo "== ace5pro_lz4kds 状态 =="
-	echo "config       : zram_size_mb=$CUR_CFG_SIZE zram_algo=$CUR_CFG_ALGO (meta=$META_SYNC)"
+	echo "config       : zram_size_mb=$CUR_CFG_SIZE zram_algo=$CUR_CFG_ALGO (variant=$KO_VAR, meta=$META_SYNC)"
 	if [ -x "$LZ4KDS_KSUD" ]; then
 		echo "preinit      : $("$LZ4KDS_KSUD" module preinit status 2>/dev/null | tr '\n' ' ')"
 	fi
@@ -216,8 +219,12 @@ cmd_status() {
 	fi
 
 	echo -n "downstream   :"
+	HAS_VDIR=0
+	[ -d "$LZ4KDS_VENDOR_MODULES_DIR" ] && HAS_VDIR=1
 	for dm in oplus_bsp_zram_opt oplus_exit_mm_optimize oplus_bsp_fg_protect; do
-		if [ -r "$LZ4KDS_PROC_MODULES" ] && grep -q "^${dm} " "$LZ4KDS_PROC_MODULES" 2>/dev/null; then
+		if [ "$HAS_VDIR" = "1" ] && [ ! -f "$LZ4KDS_VENDOR_MODULES_DIR/${dm}.ko" ]; then
+			echo -n " ${dm}=absent"
+		elif [ -r "$LZ4KDS_PROC_MODULES" ] && grep -q "^${dm} " "$LZ4KDS_PROC_MODULES" 2>/dev/null; then
 			echo -n " ${dm}=ok"
 		elif [ -e "$LZ4KDS_SYS_MOD/holders/$dm" ]; then
 			echo -n " ${dm}=holder"

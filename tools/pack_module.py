@@ -40,7 +40,9 @@ TEXT_ALLOWLIST: tuple[tuple[str, str, int, bool], ...] = (
     ("module/zramctl.sh", "zramctl.sh", 0o755, True),
 )
 
-KO_ARCHIVE_PATH = "preinit/oplus_bsp_hybridswap_zram.ko"
+KO_C17_ARCHIVE_PATH = "lib/oplus_bsp_hybridswap_zram_c17.ko"
+KO_C16_ARCHIVE_PATH = "lib/oplus_bsp_hybridswap_zram_c16.ko"
+KO_ARCHIVE_PATHS = frozenset({KO_C17_ARCHIVE_PATH, KO_C16_ARCHIVE_PATH})
 KO_MODE = 0o644
 FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 
@@ -141,7 +143,8 @@ def write_zip_entry(zf: zipfile.ZipFile, arcname: str, payload: bytes, mode: int
 
 
 def verify_packed_zip(zip_path: Path, expected_names: set[str]) -> tuple[int, int]:
-    preinit_blocks = PREINIT_BLOCK  # module preinit dir itself
+    preinit_base_blocks = PREINIT_BLOCK  # module preinit dir itself
+    max_ko_blocks = 0
     with zipfile.ZipFile(zip_path, "r") as zf:
         bad = zf.testzip()
         if bad is not None:
@@ -155,10 +158,16 @@ def verify_packed_zip(zip_path: Path, expected_names: set[str]) -> tuple[int, in
             if "zsmalloc" in name.lower():
                 fail(f"forbidden proprietary zsmalloc file in ZIP: {name}")
             raw = zf.read(name)
-            if name != KO_ARCHIVE_PATH and b"\r\n" in raw:
+            if name not in KO_ARCHIVE_PATHS and b"\r\n" in raw:
                 fail(f"CRLF line endings detected in ZIP text entry: {name}")
             if name.startswith("preinit/"):
-                preinit_blocks += round_up_block(len(raw))
+                if name.endswith(".ko"):
+                    fail(f"preinit/ must not ship raw .ko directly in dual-variant ZIP: {name}")
+                preinit_base_blocks += round_up_block(len(raw))
+            if name in KO_ARCHIVE_PATHS:
+                max_ko_blocks = max(max_ko_blocks, round_up_block(len(raw)))
+    # Effective preinit/ footprint after customize.sh copies the single selected KO variant
+    preinit_blocks = preinit_base_blocks + max_ko_blocks
     if preinit_blocks > PREINIT_LIMIT_TOTAL:
         fail(
             f"preinit/ footprint {preinit_blocks} bytes exceeds ksud LIMIT_TOTAL "
@@ -168,19 +177,22 @@ def verify_packed_zip(zip_path: Path, expected_names: set[str]) -> tuple[int, in
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Allowlisted KernelSU module ZIP packager")
+    ap = argparse.ArgumentParser(description="Allowlisted KernelSU module ZIP packager (dual-variant C17+C16)")
     ap.add_argument("--repo-root", default=".", help="Repository root containing module/ and LICENSE")
-    ap.add_argument("--ko", required=True, help="Path to verified oplus_bsp_hybridswap_zram.ko")
+    ap.add_argument("--ko-c17", required=True, help="Path to verified C17 oplus_bsp_hybridswap_zram_c17.ko")
+    ap.add_argument("--ko-c16", required=True, help="Path to verified C16/C15 oplus_bsp_hybridswap_zram_c16.ko")
     ap.add_argument("--out-dir", required=True, help="Output directory for ZIP and .sha256")
     ap.add_argument("--zip-name", default="", help="Optional explicit output ZIP filename")
     args = ap.parse_args(argv)
 
     repo_root = Path(args.repo_root).resolve()
-    ko_path = Path(args.ko).resolve()
+    ko_c17_path = Path(args.ko_c17).resolve()
+    ko_c16_path = Path(args.ko_c16).resolve()
     out_dir = Path(args.out_dir).resolve()
 
     check_repo_module_tree_clean(repo_root / "module")
-    ko_bytes = check_ko_header(ko_path)
+    ko_c17_bytes = check_ko_header(ko_c17_path)
+    ko_c16_bytes = check_ko_header(ko_c16_path)
 
     entries: list[tuple[str, bytes, int]] = []
     props: dict[str, str] = {}
@@ -202,7 +214,8 @@ def main(argv: list[str]) -> int:
             payload = raw_bytes
         entries.append((arcname, payload, mode))
 
-    entries.append((KO_ARCHIVE_PATH, ko_bytes, KO_MODE))
+    entries.append((KO_C17_ARCHIVE_PATH, ko_c17_bytes, KO_MODE))
+    entries.append((KO_C16_ARCHIVE_PATH, ko_c16_bytes, KO_MODE))
     entries.sort(key=lambda item: item[0])
 
     zip_name = args.zip_name or f"ace5pro-lz4kds-{props['version']}-pkr110.zip"

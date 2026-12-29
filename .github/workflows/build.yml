@@ -26,6 +26,17 @@ jobs:
             tools/pack_module.py \
             tools/test_module_offline.py
           python3 -m json.tool src/pkr110_exports.json >/dev/null
+          python3 -m json.tool src/pkr110_exports_6689.json >/dev/null
+          python3 - <<'PY'
+          import json
+          a = json.load(open("src/pkr110_exports.json", encoding="utf-8"))
+          b = json.load(open("src/pkr110_exports_6689.json", encoding="utf-8"))
+          assert a["abi"] == b["abi"], "ABI baseline mismatch"
+          for k in ("free_zram_is_ok", "kcompressd_enabled", "schedule_bio_write"):
+              assert a["required_exports"][k] == b["required_exports"][k], f"{k} mismatch"
+          assert b.get("vermagic_kmi"), "6689 baseline missing vermagic_kmi"
+          print("Dual export CRC baselines verified (C17 + C15/C16)")
+          PY
           test -f LICENSE
           grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
           grep -q "Version 2, June 1991" LICENSE
@@ -156,19 +167,33 @@ jobs:
           grep -qE -- '(-mbranch-protection=pac-ret|-fsanitize=shadow-call-stack)' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
           echo "KO_PATH=$KO" >> "$GITHUB_ENV"
 
-      - name: Align allowlisted mem_cgroup export CRCs & run Seven-Gate Verification
+      - name: Align allowlisted mem_cgroup export CRCs & run Seven-Gate Verification (c17 + c16)
         run: |
           set -euo pipefail
           modinfo "$KO_PATH"
-          python3 tools/align_export_crc.py "$KO_PATH" --exports src/pkr110_exports.json
-          python3 tools/verify_zram_ko.py "$KO_PATH" \
+          mkdir -p _artifacts
+          # C17 variant (ColorOS 17 / 6.6.118+ export CRC set)
+          cp -f "$KO_PATH" _artifacts/oplus_bsp_hybridswap_zram_c17.ko
+          python3 tools/align_export_crc.py _artifacts/oplus_bsp_hybridswap_zram_c17.ko \
+            --exports src/pkr110_exports.json
+          python3 tools/verify_zram_ko.py _artifacts/oplus_bsp_hybridswap_zram_c17.ko \
             --exports src/pkr110_exports.json \
             --pkr-symvers src/pkr110.symvers \
             --build-symvers /tmp/kt_pkr110/Module.symvers
-          mkdir -p _artifacts
-          cp -f "$KO_PATH" _artifacts/oplus_bsp_hybridswap_zram.ko
-          (cd _artifacts && sha256sum oplus_bsp_hybridswap_zram.ko > oplus_bsp_hybridswap_zram.ko.sha256)
-          cat _artifacts/oplus_bsp_hybridswap_zram.ko.sha256
+          # C16 variant (ColorOS 15/16 / 6.6.89 export CRC set)
+          cp -f "$KO_PATH" _artifacts/oplus_bsp_hybridswap_zram_c16.ko
+          python3 tools/align_export_crc.py _artifacts/oplus_bsp_hybridswap_zram_c16.ko \
+            --exports src/pkr110_exports_6689.json
+          python3 tools/verify_zram_ko.py _artifacts/oplus_bsp_hybridswap_zram_c16.ko \
+            --exports src/pkr110_exports_6689.json \
+            --pkr-symvers src/pkr110.symvers \
+            --build-symvers /tmp/kt_pkr110/Module.symvers
+          (
+            cd _artifacts
+            sha256sum oplus_bsp_hybridswap_zram_c17.ko > oplus_bsp_hybridswap_zram_c17.ko.sha256
+            sha256sum oplus_bsp_hybridswap_zram_c16.ko > oplus_bsp_hybridswap_zram_c16.ko.sha256
+          )
+          cat _artifacts/*.sha256
 
       - name: Upload built KO artifact
         uses: actions/upload-artifact@v4
@@ -192,13 +217,18 @@ jobs:
           name: pkr110-oplus_bsp_hybridswap_zram-ko
           path: _ko
 
-      - name: Verify KO checksum & build allowlisted module ZIP
+      - name: Verify KO checksums & build allowlisted dual-variant module ZIP
         run: |
           set -euo pipefail
-          (cd _ko && sha256sum -c oplus_bsp_hybridswap_zram.ko.sha256)
+          (
+            cd _ko
+            sha256sum -c oplus_bsp_hybridswap_zram_c17.ko.sha256
+            sha256sum -c oplus_bsp_hybridswap_zram_c16.ko.sha256
+          )
           python3 tools/pack_module.py \
             --repo-root . \
-            --ko _ko/oplus_bsp_hybridswap_zram.ko \
+            --ko-c17 _ko/oplus_bsp_hybridswap_zram_c17.ko \
+            --ko-c16 _ko/oplus_bsp_hybridswap_zram_c16.ko \
             --out-dir _dist
           ls -lh _dist/
           unzip -l _dist/*.zip
