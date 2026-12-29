@@ -12,7 +12,7 @@
    - `vermagic` KMI 必须匹配构建树 `vermagic_kmi`（`6.6.118-android15-8`，同分支兼容 ColorOS 15/16/17 `6.6.<n>-android15-8`）；
    - `.gnu.linkonce.this_module == 0x600`（`init_module == 0x188`、`cleanup_module == 0x5b8`）；
    - kCFI（`init_module - 4 == 0x36b1c5a6`）、`.note.gnu.property` PAC=1、栈金丝雀偏移 `== 1568`；
-   - 全部导入符号必须存在于 `src/pkr110.symvers`（仅依赖 `vmlinux` + `oplus_bsp_zsmalloc`）且 `__versions` CRC 全量非零、逐项匹配；
+   - 全部导入符号必须分别匹配 `src/pkr110.symvers`（C17，`zs_lookup_class_index_oplus`）与 `src/pkr110_6689.symvers`（C15/C16，`zs_lookup_class_index`），仅依赖 `vmlinux` + `oplus_bsp_zsmalloc` 且 `__versions` CRC 全量非零、逐项匹配并通过双变体符号隔离断言；
    - 全部 7 个下游必需导出符号必须存在于 `__ksymtab`/`__ksymtab_gpl` 且 `__kcrctab`/`__kcrctab_gpl` CRC 与 `src/pkr110_exports.json`（C17）及 `src/pkr110_exports_6689.json`（C15/C16）100% 匹配，安装期只读解析机内下游模块 `__versions` CRC 自动选包（未知/矛盾 Fail-Closed 拒装）。
 3. **Fail-Closed 防变砖原则（阶段 L2）**：
    - 仅运行内存侧载，绝不修改任何系统分区；

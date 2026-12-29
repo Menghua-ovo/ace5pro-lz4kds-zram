@@ -4,7 +4,7 @@
 
 <p><b>Menghua-ovo · 一加 Ace 5 Pro（PKR110）独立纯开源 LZ4KDS + SDDC ZRAM 侧载模块</b></p>
 
-<p>面向 <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17（GKI <code>6.6-android15-8-4k</code>）的独立 KernelSU <code>preinit</code> 内存压缩侧载模块（ID：<code>ace5pro_lz4kds</code>）：纯源码 CI 单次编译产出 C17 + C15/C16 双导出 CRC 变体 + 七重 ELF/ABI/CRC 硬门禁，安装期按本机原厂下游模块符号 CRC 自动路由，不打包任何原厂闭源二进制。</p>
+<p>面向 <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17（GKI <code>6.6-android15-8-4k</code>）的独立 KernelSU <code>preinit</code> 内存压缩侧载模块（ID：<code>ace5pro_lz4kds</code>）：纯源码 CI 同树增量编译产出 C17 与 C15/C16 双导入/导出 CRC 变体 + 七重 ELF/ABI/CRC 硬门禁，安装期按本机原厂下游模块符号 CRC 自动路由，直接复用机内原厂 <code>zsmalloc</code>，不打包任何原厂闭源二进制。</p>
 
 <!-- 第一排：动态实时徽章 -->
 <p>
@@ -67,7 +67,7 @@
 1. **纯源码 CI 构建 + 七重 ELF/ABI/CRC 硬门禁**（[tools/verify_zram_ko.py](tools/verify_zram_ko.py)）：
    - `vermagic` KMI 匹配、`this_module == 0x600`（`init=0x188`、`exit=0x5b8`）、kCFI `0x36b1c5a6`、`.note.gnu.property` PAC 置位、栈金丝雀偏移 `1568`；
    - **上游依赖隔离**：仅依赖 `vmlinux` + 机内原厂 `oplus_bsp_zsmalloc.ko`（零额外 vendor KO 依赖，避免 `preinit` 阶段与显示/DRM 模块加载顺序冲突）；
-   - **双向 CRC 校验**：全量 `__versions` 导入 CRC 校验 + **全部 7 个下游必需导出符号 `__kcrctab` CRC 逐比特校验**，确保原厂 `oplus_bsp_zram_opt`、`oplus_exit_mm_optimize`、`oplus_bsp_fg_protect` 零报错挂载。
+   - **双向 CRC 与双变体符号隔离校验**：C17（`src/pkr110.symvers` 绑定 `zs_lookup_class_index_oplus`）与 C15/C16（`src/pkr110_6689.symvers` 绑定 `zs_lookup_class_index`）各自独立过全量 `__versions` 导入 CRC 校验 + **全部 7 个下游必需导出符号 `__kcrctab` CRC 逐比特校验** + `__versions` 变体隔离断言，确保原厂 `oplus_bsp_zram_opt`、`oplus_exit_mm_optimize`、`oplus_bsp_fg_protect` 零报错挂载。
 2. **ColorOS 15–17 防算法静默降级加固**：
    - 相比上游仅拦截 `lz4` 的策略，本仓将 `lz4kds_nodegrade` 扩展覆盖 `lz4`/`lz4k`/`zstd`/`zstdn`/`zstdn_o`/`lzo`/`lzo-rle`，防止系统脚本或云控覆写主算法；同时保留运行期 `0 > /sys/module/oplus_bsp_hybridswap_zram/parameters/lz4kds_nodegrade` 手动放行切换口。
 3. **对齐 PKR110 原厂 `kcompressd` 默认行为**：
@@ -137,7 +137,7 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 - [x] **阶段 L2**：KernelSU `preinit` 侧载封装、失败自动回退原厂、防循环保护、离线沙箱自测与 CI 白名单打包
 - [x] **阶段 L3**：Ace 5 Pro 真机冷启动（`0.91s` preinit / `20ms` 接管）、下游 3 模块零报错、`sddc_stat`、四算法 512 MiB 基准、CLI 同步与 `disable/enable` 清理还原全绿验收
 - [x] **阶段 L4**：首个正式版（`v1.0.0`）发版并反哺 `ace5pro-menghua-tool`（`V3.1.0` 首次内置，`V3.2.0` 升级为单开关算法驱动一体化）
-- [x] **阶段 L5（`v1.1.0`）**：扩展 ColorOS 15 / 16 / 17 全系官包支持（CI 单次编译产出 `c17` + `c16` 双变体 KO 均过七重门禁，安装期纯 POSIX ELF64 `__versions` 解析按本机下游符号 CRC 自动选包，未知/矛盾 Fail-Closed 拒装，并自适应精简下游拓扑）
+- [x] **阶段 L5（`v1.1.0`）**：扩展 ColorOS 15 / 16 / 17 全系官包支持（CI 同树增量编译产出 `c17` 与 `c16` 双导入/导出 CRC 变体均过七重门禁与 `__versions` 符号隔离断言，安装期纯 POSIX ELF64 解析按本机下游符号 CRC 自动选包，未知/矛盾 Fail-Closed 拒装，自适应精简下游拓扑；已在 ColorOS 16 `PKR110_16.0.7.200` / `6.6.89-android15-8-4k` 真机实测加载 `lz4kds` 与 `sddc_stat` 通过）
 
 ---
 
@@ -166,6 +166,6 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 
 ## 风险与免责声明
 
-- 本项目替换内核内存压缩子系统驱动，**仅面向已解锁 Bootloader 且运行 KernelSU 的一加 Ace 5 Pro（PKR110 / `6.6.118-android15-8-4k`）**。
+- 本项目替换内核内存压缩子系统驱动，**仅面向已解锁 Bootloader 且运行 KernelSU 的一加 Ace 5 Pro（PKR110 / ColorOS 15–17 / `6.6.<n>-android15-8-*-4k`）**。
 - 跨机型或跨内核小版本强行刷入可能导致卡开机、数据异常或系统不稳定；刷入前请务必做好备份并保留回退方案。
 - 本项目按 `GNU GPL-2.0-only` 提供，不附带任何明示或暗示担保，使用风险由使用者自行承担。
