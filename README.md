@@ -150,9 +150,9 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 | [**`ace5pro-menghua-tool`**](https://github.com/Menghua-ovo/ace5pro-menghua-tool) | **综合主入口** · `V3.2.0`（APK `V2.5.0`） | 一站式主力模块：Rust 静态主控 + `cvchg.ko`（`ko_abi=10`）+ 五页分级 WebUI 与壁纸中心；闭环控充、亮屏 8A、免 DTBO 55W PPS、停充/夜间慢充/前台联动/协议互斥、高刷恢复、触控/音量、**单开关内置 `lz4kds`** 与冲突体检 |
 | [**`ace5pro-dtbo-tweaker`**](https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker) | **离线分区工具** · `v1.1.0` | 硬件级修改 DTBO：解锁满血 5A PPS、公版 UFCS 7A、SuperVOOC 阶梯与 30–200 Hz 刷新率超频；解锁态免禁 AVB。**与主仓深度协同**；**刷后严禁回锁 BL** |
 | [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram)（本仓） | **独立 ZRAM 侧载仓** · `v1.1.0` | 纯源码 CI 编译 GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` 模块（ColorOS 15/16/17 双变体 CRC 自动选包）；面向**只需轻量独立 ZRAM 压缩**的用户。与主仓内置单开关 `lz4kds` **自动互斥让渡（`rc=7` 不双加载）** |
-| [**`ace5pro-pps5a-ko`**](https://github.com/Menghua-ovo/ace5pro-pps5a-ko) | **公开研究归档** · `v0.4` | 原厂 3A DTBO 免改分区 5A PPS 早期 25 项可逆写入 PoC 实证归档（日常请直接用主仓 Hook G）；**严禁与主仓 `cvchg.ko` 或上游 `op13-cvchg` 同时加载** |
-| [`Ace5Pro-Touch-Module`](https://github.com/Menghua-ovo/Ace5Pro-Touch-Module) | **历史归档**（停更） | 早期独立触控采样率模块，功能已并入 `ace5pro-menghua-tool` |
-| [`ace5pro-dtbo-charging-tweaker`](https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker) | **历史归档**（停更） | 早期仅充电 DTBO 修改工具，已由 `ace5pro-dtbo-tweaker` 取代 |
+| [**`ace5pro-pps5a-ko`**](https://github.com/Menghua-ovo/ace5pro-pps5a-ko) | **研究归档**（停更 · `v0.4`） | 原厂 3A DTBO 免改分区 5A PPS 早期 25 项可逆写入 PoC 实证归档（日常请直接用主仓 Hook G）；**严禁与主仓 `cvchg.ko` 或上游 `op13-cvchg` 同时加载** |
+| [`Ace5Pro-Touch-Module`](https://github.com/Menghua-ovo/Ace5Pro-Touch-Module) | **历史归档**（停更 · `V1.1.1`） | 早期独立触控采样率模块，功能已并入 `ace5pro-menghua-tool` |
+| [`ace5pro-dtbo-charging-tweaker`](https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker) | **历史归档**（停更 · `v1.0.0`） | 早期仅充电 DTBO 修改工具，已由 `ace5pro-dtbo-tweaker` 取代 |
 
 ---
 
