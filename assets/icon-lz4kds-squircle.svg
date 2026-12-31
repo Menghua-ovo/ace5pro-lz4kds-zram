@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="zbg" cx="236" cy="186" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#183f54"/>
+      <stop offset="0.58" stop-color="#0b2238"/>
+      <stop offset="1" stop-color="#061224"/>
+    </radialGradient>
+    <linearGradient id="zrim" x1="40" y1="40" x2="472" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0.65"/>
+      <stop offset="0.5" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="zw" x1="60" y1="110" x2="430" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ecfeff"/>
+      <stop offset="0.48" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="zc" x1="256" y1="175" x2="256" y2="335" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fef9c3"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#zbg)" stroke="url(#zrim)" stroke-width="8"/>
+  <!-- Subtle memory chip pins & frame -->
+  <rect x="92" y="92" width="328" height="328" rx="56" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="4" stroke-dasharray="18 10"/>
+  <g stroke="#5eead4" stroke-opacity="0.32" stroke-width="6" stroke-linecap="round">
+    <line x1="176" y1="64" x2="176" y2="88"/><line x1="256" y1="64" x2="256" y2="88"/><line x1="336" y1="64" x2="336" y2="88"/>
+    <line x1="176" y1="424" x2="176" y2="448"/><line x1="256" y1="424" x2="256" y2="448"/><line x1="336" y1="424" x2="336" y2="448"/>
+    <line x1="64" y1="176" x2="88" y2="176"/><line x1="64" y1="256" x2="88" y2="256"/><line x1="64" y1="336" x2="88" y2="336"/>
+    <line x1="424" y1="176" x2="448" y2="176"/><line x1="424" y1="256" x2="448" y2="256"/><line x1="424" y1="336" x2="448" y2="336"/>
+  </g>
+  <g transform="translate(58, 42) scale(0.95)">
+    <path fill="url(#zw)" d="M 29,83.5 C 62,102.5 107,94.5 148,129.5 L 188,174.5 L 165,207.5 C 149,176.5 109,172.5 82,155.5 C 53,136.5 40,111.5 29,83.5 Z M 48,129.5 Q 61,161.5 73,180.5 C 89,205.5 119,213.5 159,210.5 L 142,180.5 L 130,183.5 Q 91,180.5 71,157.5 Q 58,144.5 48,129.5 Z M 141,76.5 Q 174,93.5 195,142.5 L 175,122.5 Q 161,98.5 141,76.5 Z M 171,223.5 C 114,218.5 71,247.5 53,319.5 Q 71,304.5 105,291.5 C 135,279.5 158,258.5 171,223.5 Z M 173,251.5 Q 159,289.5 122,311.5 L 95,339.5 L 129,320.5 Q 163,299.5 173,251.5 Z M 387,83.5 C 354,102.5 309,94.5 268,129.5 L 228,174.5 L 251,207.5 C 267,176.5 307,172.5 334,155.5 C 363,136.5 376,111.5 387,83.5 Z M 368,129.5 Q 355,161.5 343,180.5 C 327,205.5 297,213.5 257,210.5 L 274,180.5 L 286,183.5 Q 325,180.5 345,157.5 Q 358,144.5 368,129.5 Z M 275,76.5 Q 242,93.5 221,142.5 L 241,122.5 Q 255,98.5 275,76.5 Z M 245,223.5 C 302,218.5 345,247.5 363,319.5 Q 345,304.5 311,291.5 C 281,279.5 258,258.5 245,223.5 Z M 243,251.5 Q 257,289.5 294,311.5 L 321,339.5 L 287,320.5 Q 253,299.5 243,251.5 Z M 195,283.5 L 208,297.5 L 221,283.5 L 208,328.5 Z"/>
+    <path fill="url(#zc)" d="M 208,145.5 C 215,176.5 221,193.5 247,205.5 C 224,216.5 216,235.5 208,276.5 C 200,235.5 192,216.5 169,205.5 C 195,193.5 201,176.5 208,145.5 Z"/>
+  </g>
+  <rect x="156" y="386" width="200" height="44" rx="22" fill="#092033" stroke="#2dd4bf" stroke-opacity="0.55" stroke-width="3"/>
+  <text x="256" y="415" text-anchor="middle" fill="#99f6e4" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="24" font-weight="700" letter-spacing="2">LZ4KDS</text>
+</svg>

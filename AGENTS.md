@@ -19,5 +19,5 @@
    - 直接复用机内原厂 `/vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko`；
    - 加载失败自动回退原厂 `/vendor_dlkm/lib/modules/oplus_bsp_hybridswap_zram.ko`，结合 KSU `preinit` 连续失败熔断与 `boot_id` 校验。
 4. **协同边界**：
-   - 与 `ace5pro-menghua-tool`（梦华工具箱）保持独立仓库职责隔离；
+   - 与 `menghua-tempo`（**梦华萤律**，原「梦华工具箱」`ace5pro-menghua-tool`）保持独立仓库职责隔离：本仓面向不装整套主力模块、仅需轻量单独使用 `lz4kds` ZRAM 压缩的一加 Ace 5 Pro（`PKR110`）用户；主力模块梦华萤律在 `PKR110` 上内置了同源单开关 `lz4kds` 侧载（跨机型物理硬锁），双端同时存在时梦华萤律自动让渡（`ZRAM_APPLY_RC=7` 防双加载）；
    - 未经梦华sensei明确确认，严禁 `git commit` / `git push` / 打 Tag / 刷机 / 重启。
