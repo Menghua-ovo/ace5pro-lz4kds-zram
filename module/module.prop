@@ -1,6 +1,6 @@
 id=ace5pro_lz4kds
 name=Ace 5 Pro LZ4KDS ZRAM
-version=v1.1.0
-versionCode=100200
+version=v1.1.1
+versionCode=100201
 author=Menghua-ovo
 description=一加 Ace 5 Pro 纯开源 LZ4KD+SDDC 内存压缩侧载，适配 ColorOS 15–17 自动选包，失败自动回退原厂

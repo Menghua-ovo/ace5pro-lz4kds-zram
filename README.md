@@ -12,7 +12,7 @@
   <b>Menghua Tempo Ecosystem · 一加 Ace 5 Pro（PKR110）独立纯开源 LZ4KDS + SDDC ZRAM 侧载模块</b>
 </p>
 
-<p>面向 <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17（GKI <code>6.6-android15-8-4k</code>）的独立 KernelSU <code>preinit</code> 内存压缩侧载模块（ID：<code>ace5pro_lz4kds</code>）：纯源码 CI 同树增量编译产出 C17 与 C15/C16 双导入/导出 CRC 变体 + 七重 ELF/ABI/CRC 硬门禁，安装期按本机原厂下游模块符号 CRC 自动路由，直接复用机内原厂 <code>zsmalloc</code>，不打包任何原厂闭源二进制。</p>
+<p>面向 <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17（GKI <code>6.6-android15-8-4k</code>，含 ColorOS 16.0.10.500 混合 ABI <code>6.6.118</code>）的独立 KernelSU <code>preinit</code> 内存压缩侧载模块（ID：<code>ace5pro_lz4kds</code>）：纯源码 CI 单次编译产出统一导入表 + C17 / C16 双导出 CRC 变体 + 七重 ELF/ABI/CRC 硬门禁，安装期按本机原厂下游模块符号 CRC 自动路由，直接复用机内原厂 <code>zsmalloc</code>，不打包任何原厂闭源二进制。</p>
 
 <!-- 第一排：动态实时徽章 -->
 <p>
@@ -66,7 +66,7 @@
 
 > [!IMPORTANT]
 > **适用机型边界与「独立模块 vs 梦华萤律内置方案」二选一说明**：
-> - **严格锁定机型**：本独立仓（`ace5pro_lz4kds`，`v1.1.0`）**仅面向一加 Ace 5 Pro（`PKR110` / GKI `6.6-android15-8-4k` + 支持原生 `preinit` 的 KernelSU）**，严禁在其他机型上强刷；单 ZIP 内置 ColorOS 17（`c17`）与 ColorOS 15/16（`c16`）双变体 KO，安装期只读核验本机原厂下游符号 CRC 自动路由（未知/矛盾 Fail-Closed 拒装）；
+> - **严格锁定机型**：本独立仓（`ace5pro_lz4kds`，`v1.1.1`）**仅面向一加 Ace 5 Pro（`PKR110` / GKI `6.6-android15-8-4k` + 支持原生 `preinit` 的 KernelSU）**，严禁在其他机型上强刷；单 ZIP 内置 ColorOS 17（`c17`）与 ColorOS 15/16（`c16`，通吃 `6.6.89` 与 `16.0.10.500` 混合 ABI `6.6.118`）双变体 KO，安装期只读核验本机原厂下游符号 CRC 自动路由（未知/矛盾 Fail-Closed 拒装）；
 > - **按需二选一**：本仓面向**不安装整套主力模块、只想轻量单独使用 `lz4kds` ZRAM 内存压缩**的 Ace 5 Pro 用户。若你已安装主力模块 [**梦华萤律（`Menghua-ovo/menghua-tempo`）**](https://github.com/Menghua-ovo/menghua-tempo)（原「梦华 Ace 5 Pro 工具箱」），其针对 `PKR110` 内置的 **ZRAM 单开关算法驱动一体化**已集成同源 `lz4kds` 侧载、`sddc_stat` 实时监控与一键清理还原，**无需重复刷入本独立模块**；若双端同时存在，梦华萤律会自动让渡（`ZRAM_APPLY_RC=7`），绝不双加载、零冲突共存。
 
 - **许可证**：`GNU GPL-2.0-only`（见 [LICENSE](LICENSE)）
@@ -80,7 +80,7 @@
 1. **纯源码 CI 构建 + 七重 ELF/ABI/CRC 硬门禁**（[tools/verify_zram_ko.py](tools/verify_zram_ko.py)）：
    - `vermagic` KMI 匹配、`this_module == 0x600`（`init=0x188`、`exit=0x5b8`）、kCFI `0x36b1c5a6`、`.note.gnu.property` PAC 置位、栈金丝雀偏移 `1568`；
    - **上游依赖隔离**：仅依赖 `vmlinux` + 机内原厂 `oplus_bsp_zsmalloc.ko`（零额外 vendor KO 依赖，避免 `preinit` 阶段与显示/DRM 模块加载顺序冲突）；
-   - **双向 CRC 与双变体符号隔离校验**：C17（`src/pkr110.symvers` 绑定 `zs_lookup_class_index_oplus`）与 C15/C16（`src/pkr110_6689.symvers` 绑定 `zs_lookup_class_index`）各自独立过全量 `__versions` 导入 CRC 校验 + **全部 7 个下游必需导出符号 `__kcrctab` CRC 逐比特校验** + `__versions` 变体隔离断言，确保原厂 `oplus_bsp_zram_opt`、`oplus_exit_mm_optimize`、`oplus_bsp_fg_protect` 零报错挂载。
+   - **双向 CRC 与零 `zs_lookup_class_index*` 外部导入解耦**：驱动已彻底解耦随内核小版本改名的 `zs_lookup_class_index` / `zs_lookup_class_index_oplus` 外部符号依赖，CI 单次编译后分别对齐 C17（`src/pkr110_exports.json`）与 C15/C16（`src/pkr110_exports_6689.json`）两套下游导出 CRC，均独立通过全量 `__versions` 校验、**全部 7 个下游必需导出符号 `__kcrctab` CRC 逐比特校验**及零 `zs_lookup_class_index*` 硬断言，通吃 ColorOS 15/16（`6.6.89`）、ColorOS `16.0.10.500` 混合 ABI（`6.6.118`）与 ColorOS 17（`6.6.118+`），确保原厂 `oplus_bsp_zram_opt`、`oplus_exit_mm_optimize`、`oplus_bsp_fg_protect` 零报错挂载。
 2. **ColorOS 15–17 防算法静默降级加固**：
    - 相比上游仅拦截 `lz4` 的策略，本仓将 `lz4kds_nodegrade` 扩展覆盖 `lz4`/`lz4k`/`zstd`/`zstdn`/`zstdn_o`/`lzo`/`lzo-rle`，防止系统脚本或云控覆写主算法；同时保留运行期 `0 > /sys/module/oplus_bsp_hybridswap_zram/parameters/lz4kds_nodegrade` 手动放行切换口。
 3. **对齐 PKR110 原厂 `kcompressd` 默认行为**：

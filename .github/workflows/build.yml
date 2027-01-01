@@ -162,7 +162,8 @@ jobs:
           cp /tmp/op_mods/vendor/oplus/kernel/mm/thp_zsmalloc/zsmalloc.h "$STAGE/thp_zsmalloc/zsmalloc.h"
           cp -a src/. "$STAGE/hybridswap_zram/"
 
-          # --- 1) C17 variant (ColorOS 17 / 6.6.118+, zs_lookup_class_index_oplus) ---
+          # Single build tree produces identical imports (no zs_lookup_class_index* dependency);
+          # C17 vs C16 differ only in the 4 allowlisted mem_cgroup export CRCs aligned below.
           LOCALVERSION="" make -C "$KT" ARCH=arm64 LLVM=1 \
             M="$STAGE/hybridswap_zram" -j"$(nproc)" modules
 
@@ -171,26 +172,8 @@ jobs:
           grep -q -- '-fsanitize=kcfi' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
           grep -qE -- '(-mbranch-protection=pac-ret|-fsanitize=shadow-call-stack)' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
           cp -f "$KO" _artifacts/oplus_bsp_hybridswap_zram_c17.ko
-          cp -f "$KT/Module.symvers" /tmp/Module.symvers.c17
-
-          # --- 2) C16 variant (ColorOS 15/16 / 6.6.89, zs_lookup_class_index without _oplus suffix) ---
-          python3 tools/gen_symvers.py "$KT" "$KT/Module.symvers" --override src/pkr110_6689.symvers
-          rm -f "$STAGE/hybridswap_zram/zram_drv.o" \
-                "$STAGE/hybridswap_zram/.zram_drv.o.cmd" \
-                "$STAGE/hybridswap_zram/oplus_bsp_hybridswap_zram.ko" \
-                "$STAGE/hybridswap_zram/oplus_bsp_hybridswap_zram.o" \
-                "$STAGE/hybridswap_zram/oplus_bsp_hybridswap_zram.mod" \
-                "$STAGE/hybridswap_zram/oplus_bsp_hybridswap_zram.mod.c" \
-                "$STAGE/hybridswap_zram/oplus_bsp_hybridswap_zram.mod.o"
-          LOCALVERSION="" make -C "$KT" ARCH=arm64 LLVM=1 \
-            OPLUS_C16_VARIANT=1 \
-            M="$STAGE/hybridswap_zram" -j"$(nproc)" modules
-
-          ls -lh "$KO"
-          grep -q -- '-DOPLUS_C16_VARIANT=1' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
-          grep -q -- '-fsanitize=kcfi' "$STAGE/hybridswap_zram/.zram_drv.o.cmd"
           cp -f "$KO" _artifacts/oplus_bsp_hybridswap_zram_c16.ko
-          cp -f "$KT/Module.symvers" /tmp/Module.symvers.c16
+          cp -f "$KT/Module.symvers" /tmp/Module.symvers.zram
 
       - name: Align allowlisted mem_cgroup export CRCs & run Seven-Gate Verification (c17 + c16)
         run: |
@@ -198,35 +181,42 @@ jobs:
           modinfo _artifacts/oplus_bsp_hybridswap_zram_c17.ko
           modinfo _artifacts/oplus_bsp_hybridswap_zram_c16.ko
 
-          # C17 variant (ColorOS 17 / 6.6.118+ export + import CRC set)
+          # C17 variant (ColorOS 17 mem_cgroup export CRC set)
           python3 tools/align_export_crc.py _artifacts/oplus_bsp_hybridswap_zram_c17.ko \
             --exports src/pkr110_exports.json
           python3 tools/verify_zram_ko.py _artifacts/oplus_bsp_hybridswap_zram_c17.ko \
             --exports src/pkr110_exports.json \
             --pkr-symvers src/pkr110.symvers \
-            --build-symvers /tmp/Module.symvers.c17
+            --build-symvers /tmp/Module.symvers.zram
 
-          # C16 variant (ColorOS 15/16 / 6.6.89 export + import CRC set)
+          # C16 variant (ColorOS 15/16 incl. 16.0.10.500 hybrid ABI mem_cgroup export CRC set)
           python3 tools/align_export_crc.py _artifacts/oplus_bsp_hybridswap_zram_c16.ko \
             --exports src/pkr110_exports_6689.json
           python3 tools/verify_zram_ko.py _artifacts/oplus_bsp_hybridswap_zram_c16.ko \
             --exports src/pkr110_exports_6689.json \
-            --pkr-symvers src/pkr110_6689.symvers \
-            --build-symvers /tmp/Module.symvers.c16
+            --pkr-symvers src/pkr110.symvers \
+            --build-symvers /tmp/Module.symvers.zram
 
-          # Cross-check zsmalloc lookup symbol isolation in ELF __versions (c17=_oplus, c16=plain)
+          # Cross-check zero zs_lookup_class_index* imports (universal across 6.6.89 & 6.6.118 zsmalloc)
+          # and distinct mem_cgroup export CRCs between c17 and c16
           python3 - <<'PY'
           from pathlib import Path
           import sys
           sys.path.insert(0, "tools")
           from verify_zram_ko import parse_elf64
-          v17 = dict(parse_elf64(Path("_artifacts/oplus_bsp_hybridswap_zram_c17.ko"))["versions"])
-          v16 = dict(parse_elf64(Path("_artifacts/oplus_bsp_hybridswap_zram_c16.ko"))["versions"])
-          assert v17.get("zs_lookup_class_index_oplus") == 0x3fdd185c, f"c17 bad: {v17.get('zs_lookup_class_index_oplus')}"
-          assert "zs_lookup_class_index" not in v17, "c17 must not reference plain zs_lookup_class_index"
-          assert v16.get("zs_lookup_class_index") == 0x5957cddb, f"c16 bad: {v16.get('zs_lookup_class_index')}"
-          assert "zs_lookup_class_index_oplus" not in v16, "c16 must not reference zs_lookup_class_index_oplus"
-          print("Variant __versions isolation verified: c17=zs_lookup_class_index_oplus(0x3fdd185c), c16=zs_lookup_class_index(0x5957cddb)")
+          e17 = parse_elf64(Path("_artifacts/oplus_bsp_hybridswap_zram_c17.ko"))
+          e16 = parse_elf64(Path("_artifacts/oplus_bsp_hybridswap_zram_c16.ko"))
+          for label, elf, exp_memcg in (
+              ("c17", e17, 0x5479186f),
+              ("c16", e16, 0xcd830fec),
+          ):
+              vs = dict(elf["versions"])
+              assert "zs_lookup_class_index" not in vs, f"{label} must not import plain zs_lookup_class_index"
+              assert "zs_lookup_class_index_oplus" not in vs, f"{label} must not import zs_lookup_class_index_oplus"
+              assert vs.get("zs_create_pool_oplus") == 0x080b16e8, f"{label} missing zs_create_pool_oplus"
+              got_memcg = elf["exports"]["get_next_memcg"][1]
+              assert got_memcg == exp_memcg, f"{label} get_next_memcg={hex(got_memcg)}, want {hex(exp_memcg)}"
+          print("Variant ABI isolation verified: zero zs_lookup_class_index* imports, c17/c16 memcg CRCs distinct")
           PY
 
           (

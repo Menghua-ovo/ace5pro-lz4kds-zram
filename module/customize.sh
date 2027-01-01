@@ -296,7 +296,7 @@ case "$SELECTED_VARIANT" in
 		;;
 	c16)
 		SELECTED_KO_SRC="$KO_C16_SRC"
-		ui_print "- 下游符号 CRC 自检通过：自动匹配 C16 变体（ColorOS 15/16 / 6.6.89 基线）"
+		ui_print "- 下游符号 CRC 自检通过：自动匹配 C16 变体（ColorOS 15/16 基线，通吃 6.6.89 / 6.6.118）"
 		;;
 	*)
 		abort "! 本机原厂下游模块导出符号 CRC 与内置 C17/C16 基线均不匹配，已 Fail-Closed 拒绝安装"
@@ -351,11 +351,13 @@ for other in lz4kds lz4kds_sidecar op13_zram_extend; do
 	fi
 done
 
-if [ -d "$LZ4KDS_MODULES_DIR/menghua_ace5pro" ] && \
-   [ ! -f "$LZ4KDS_MODULES_DIR/menghua_ace5pro/disable" ] && \
-   [ ! -f "$LZ4KDS_MODULES_DIR/menghua_ace5pro/remove" ]; then
-	ui_print "- 检测到梦华工具箱 [menghua_ace5pro]：工具箱 V3.1.0+ 会自动让渡 ZRAM（不双加载）"
-fi
+for _mht in menghua_tempo menghua_ace5pro; do
+	if [ -d "$LZ4KDS_MODULES_DIR/$_mht" ] && \
+	   [ ! -f "$LZ4KDS_MODULES_DIR/$_mht/disable" ] && \
+	   [ ! -f "$LZ4KDS_MODULES_DIR/$_mht/remove" ]; then
+		ui_print "- 检测到梦华萤律 [$_mht]：主模块 V3.1.0+ 会自动让渡 ZRAM（不双加载）"
+	fi
+done
 
 # 5. Preserve user preinit config on upgrade, or apply 1:1 RAM-aligned default size
 FINAL_SIZE=""
