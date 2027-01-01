@@ -54,7 +54,7 @@
 
 > [!IMPORTANT]
 > **Device Scope & "Standalone vs. Menghua Tempo Built-in" (Choose One)**:
-> - **Strictly locked to PKR110**: This standalone module (`ace5pro_lz4kds`, `v1.1.1`) targets **OnePlus Ace 5 Pro (`PKR110` / GKI `6.6-android15-8-4k` + KernelSU with native `preinit`) only**. Do not force-flash on other devices. Each ZIP bundles both ColorOS 17 (`c17`) and ColorOS 15/16 (`c16`, covering both `6.6.89` and `16.0.10.500` hybrid ABI `6.6.118`) variants and routes automatically by read-only ELF CRC inspection (unknown/conflicting CRCs fail closed).
+> - **Strictly locked to PKR110**: This standalone module (`ace5pro_lz4kds`, `v1.1.2`) targets **OnePlus Ace 5 Pro (`PKR110` / GKI `6.6-android15-8-4k` + KernelSU with native `preinit`) only**. Do not force-flash on other devices. Each ZIP bundles both ColorOS 17 (`c17`) and ColorOS 15/16 (`c16`, covering both `6.6.89` and `16.0.10.500` hybrid ABI `6.6.118`) variants and routes automatically by read-only ELF CRC inspection (unknown/conflicting CRCs fail closed).
 > - **Pick one, not both**: Built for Ace 5 Pro users who want **lightweight standalone `lz4kds` ZRAM compression without installing the full suite**. If you already use [**Menghua Tempo (`Menghua-ovo/menghua-tempo`)**](https://github.com/Menghua-ovo/menghua-tempo), it includes the same-source single-toggle `lz4kds` engine, live `sddc_stat` telemetry, and one-click restore—**do not install both**. If both are present, Menghua Tempo automatically yields (`ZRAM_APPLY_RC=7`) to prevent double loading.
 
 - **License**: `GNU GPL-2.0-only` (see [LICENSE](LICENSE))
@@ -140,6 +140,7 @@ This repository provides PKR110 integration, hardening, and reproducible pure-so
 - [x] **Stage L4**: `v1.0.0` release and integration into [**Menghua Tempo**](https://github.com/Menghua-ovo/menghua-tempo) (`V3.1.0+` built-in, `V3.2.0+` single-toggle engine).
 - [x] **Stage L5 (`v1.1.0`)**: Expanded support across ColorOS 15/16/17 with automatic downstream CRC variant selection (verified on ColorOS 16 `PKR110_16.0.7.200` / `6.6.89` and ColorOS 17 `6.6.118`).
 - [x] **Stage L6 (`v1.1.1`)**: Decoupled `zs_lookup_class_index*` external import to natively support ColorOS `16.0.10.500` hybrid ABI (`6.6.118` zsmalloc + C16 downstream CRCs) with unified single-pass CI builds.
+- [x] **Stage L7 (`v1.1.2`)**: Fixed ColorOS RAM Expansion (`HybridSwap`) fault-out `-EIO` (`hybridswap_fault_out` in `zram_read_page`), hardened `HybridSwap × crystal_sddc` slot/LRU isolation (`zram_test_skip`, `hybridswap_sddc_untrack_locked`, unbroken `zram_write_page`/`zram_free_page` slot locks, `IS_ERR_VALUE` OOM guard in `move_to_zram`), eliminated `disksize_store` selftest UAF and `crystal_sddc_stop`/`init_lock` AB-BA deadlock (`sddc_lifecycle_lock -> init_lock`), added `hybridswap_exit()`/`kcompressd_exit()` cleanup, and pinned upstream CI kernel repos to immutable commit SHAs.
 
 <div align="center">
 <p>
@@ -162,7 +163,7 @@ This repository provides PKR110 integration, hardening, and reproducible pure-so
 | :--- | :--- | :--- |
 | [**`menghua-tempo`**](https://github.com/Menghua-ovo/menghua-tempo) | **Primary Suite** · Menghua Tempo | All-in-one OPLUS/OnePlus charging & system tuning module (**tailored for Ace 5 Pro**): Rust daemon + 5-KMI `cvchg.ko` + 5+20 WebUI & companion App, including built-in single-toggle `lz4kds` on `PKR110` |
 | [**`ace5pro-dtbo-tweaker`**](https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker) | **Offline DTBO Tool** · Tempo DTBO (`PKR110` only) | On-device DTBO hardware unlocker: 5A PPS, 7A UFCS, SuperVOOC steps, and dual-mode OC (≤144 Hz / 218 Hz), AVB-safe. Optional companion; **never relock BL after flashing** |
-| [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram) (this repo) | **Standalone ZRAM** · `v1.1.1` (`PKR110` only) | Pure-source GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` module (ColorOS 15–17 incl. `16.0.10.500` hybrid ABI); choose either this or Menghua Tempo's built-in option (`rc=7` auto-yield) |
+| [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram) (this repo) | **Standalone ZRAM** · `v1.1.2` (`PKR110` only) | Pure-source GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` module (ColorOS 15–17 incl. `16.0.10.500` hybrid ABI); choose either this or Menghua Tempo's built-in option (`rc=7` auto-yield) |
 | [**`ace5pro-pps5a-ko`**](https://github.com/Menghua-ovo/ace5pro-pps5a-ko) | **Research Archive** (EOL · `v0.4`) | Early reversible 5A PPS kernel PoC for stock 3A DTBO; use Menghua Tempo Hook G for daily use; **never load alongside `cvchg.ko`** |
 | [`Ace5Pro-Touch-Module`](https://github.com/Menghua-ovo/Ace5Pro-Touch-Module) | **Archived** (EOL · `V1.1.1`) | Early standalone touch sampling rate module, merged into `menghua-tempo` |
 | [`ace5pro-dtbo-charging-tweaker`](https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker) | **Archived** (EOL · `v1.0.0`) | Early charging-only DTBO tweaker, superseded by `ace5pro-dtbo-tweaker` |

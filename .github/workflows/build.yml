@@ -99,16 +99,21 @@ jobs:
           mkdir -p "$KT"
           git -C "$KT" init -q
           git -C "$KT" remote add origin https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8750.git
-          git -C "$KT" fetch --depth=1 origin oneplus/sm8750_b_16.0.0_oneplus_ace5_pro
+          # pinned from oneplus/sm8750_b_16.0.0_oneplus_ace5_pro
+          git -C "$KT" fetch --depth=1 origin 78abcdde43de8f811cfe2cfa76d228302cb155bd
           git -C "$KT" checkout -q FETCH_HEAD
 
-          # Fetch only the official thp_zsmalloc header from OnePlusOSS modules repo
+          # Fetch only the official thp_zsmalloc header from OnePlusOSS modules repo (pinned SHA)
           MODS=/tmp/op_mods
           rm -rf "$MODS"
-          git clone --depth=1 --filter=blob:none --sparse \
-            --branch oneplus/sm8750_b_16.0.0_oneplus_ace5_pro \
-            https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750.git "$MODS"
+          mkdir -p "$MODS"
+          git -C "$MODS" init -q
+          git -C "$MODS" remote add origin https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750.git
+          git -C "$MODS" sparse-checkout init --cone
           git -C "$MODS" sparse-checkout set vendor/oplus/kernel/mm/thp_zsmalloc
+          # pinned from oneplus/sm8750_b_16.0.0_oneplus_ace5_pro
+          git -C "$MODS" fetch --depth=1 --filter=blob:none origin 48d6e0ff154ed2c63ec35d6b1d807df69e73c636
+          git -C "$MODS" checkout -q FETCH_HEAD
           test -f "$MODS/vendor/oplus/kernel/mm/thp_zsmalloc/zsmalloc.h"
 
           make -C "$KT" ARCH=arm64 LLVM=1 gki_defconfig

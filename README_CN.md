@@ -58,7 +58,7 @@
 
 > [!IMPORTANT]
 > **适用机型边界与「独立模块 vs 梦华萤律内置方案」二选一说明**：
-> - **严格锁定机型**：本独立仓（`ace5pro_lz4kds`，`v1.1.1`）**仅面向一加 Ace 5 Pro（`PKR110` / GKI `6.6-android15-8-4k` + 支持原生 `preinit` 的 KernelSU）**，严禁在其他机型上强刷；单 ZIP 内置 ColorOS 17（`c17`）与 ColorOS 15/16（`c16`，通吃 `6.6.89` 与 `16.0.10.500` 混合 ABI `6.6.118`）双变体 KO，安装期只读核验本机原厂下游符号 CRC 自动路由（未知/矛盾 Fail-Closed 拒装）；
+> - **严格锁定机型**：本独立仓（`ace5pro_lz4kds`，`v1.1.2`）**仅面向一加 Ace 5 Pro（`PKR110` / GKI `6.6-android15-8-4k` + 支持原生 `preinit` 的 KernelSU）**，严禁在其他机型上强刷；单 ZIP 内置 ColorOS 17（`c17`）与 ColorOS 15/16（`c16`，通吃 `6.6.89` 与 `16.0.10.500` 混合 ABI `6.6.118`）双变体 KO，安装期只读核验本机原厂下游符号 CRC 自动路由（未知/矛盾 Fail-Closed 拒装）；
 > - **按需二选一**：本仓面向**不安装整套主力模块、只想轻量单独使用 `lz4kds` ZRAM 内存压缩**的 Ace 5 Pro 用户。若你已安装主力模块 [**梦华萤律（`Menghua-ovo/menghua-tempo`）**](https://github.com/Menghua-ovo/menghua-tempo)（原「梦华 Ace 5 Pro 工具箱」），其针对 `PKR110` 内置的 **ZRAM 单开关算法驱动一体化**已集成同源 `lz4kds` 侧载、`sddc_stat` 实时监控与一键清理还原，**无需重复刷入本独立模块**；若双端同时存在，梦华萤律会自动让渡（`ZRAM_APPLY_RC=7`），绝不双加载、零冲突共存。
 
 - **许可证**：`GNU GPL-2.0-only`（见 [LICENSE](LICENSE)）
@@ -144,6 +144,7 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 - [x] **阶段 L4**：首个正式版（`v1.0.0`）发版并反哺主力模块 **梦华萤律**（原 `ace5pro-menghua-tool`，自 `V3.1.0` 首次内置、`V3.2.0+` 升级为 `PKR110` 专属单开关算法驱动一体化）
 - [x] **阶段 L5（`v1.1.0`）**：扩展 ColorOS 15 / 16 / 17 全系官包支持（CI 同树增量编译产出 `c17` 与 `c16` 双导入/导出 CRC 变体均过七重门禁与 `__versions` 符号隔离断言，安装期纯 POSIX ELF64 解析按本机下游符号 CRC 自动选包，未知/矛盾 Fail-Closed 拒装，自适应精简下游拓扑；已在 ColorOS 16 `PKR110_16.0.7.200` / `6.6.89-android15-8-4k` 真机实测加载 `lz4kds` 与 `sddc_stat` 通过）
 - [x] **阶段 L6（`v1.1.1`）**：彻底解耦 `zs_lookup_class_index*` 外部导入依赖，改为单次编译产出统一导入表，原生通吃 ColorOS 15/16（`6.6.89`）、ColorOS `16.0.10.500` 混合 ABI（`6.6.118` `zsmalloc` + C16 下游导出 CRC）与 ColorOS 17（`6.6.118+`）
+- [x] **阶段 L7（`v1.1.2`）**：根治 ColorOS 内存拓展（`HybridSwap`）换出页读回 `-EIO`（`zram_read_page` 锁内补齐 `hybridswap_fault_out`），补齐 `HybridSwap × crystal_sddc` 双向隔离与 LRU 同步（跳过 SDDC 槽、不可回退点摘 LRU、消除 `zram_write_page` 持槽锁中途解锁与 `zram_free_page` 释放竞态、`move_to_zram` 拦截 `IS_ERR_VALUE` 防 OOM 崩溃），修复 `disksize_store` 自检 UAF 并统一 `sddc_lifecycle_lock -> init_lock` 锁序根治 AB-BA 死锁，补齐 `hybridswap_exit()` / `kcompressd_exit()` 卸载清理，并将 CI 上游内核仓锁定至不可变 40 位 commit SHA
 
 <div align="center">
 <p>
@@ -168,7 +169,7 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 | :--- | :--- | :--- |
 | [**`menghua-tempo`**](https://github.com/Menghua-ovo/menghua-tempo) | **综合主力入口** · 梦华萤律 | **梦华萤律**（原梦华 Ace 5 Pro 工具箱）：欧加系充电管理与系统调校模块（**一加 Ace 5 Pro 深度定制**）；Rust 静态主控 + 5-KMI `cvchg.ko` + `5+20` 页 WebUI 与「萤律」APK，在 `PKR110` 上已内置同源单开关 `lz4kds` |
 | [**`ace5pro-dtbo-tweaker`**](https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker) | **离线分区工具** · 萤律 DTBO（仅 `PKR110`） | **萤律 DTBO**：硬件级修改 Ace 5 Pro DTBO 解锁满血 5A PPS、公版 UFCS 7A、SuperVOOC 阶梯与双模式刷新率超频（标准 ≤144Hz 免守护 / 超限 AD296 真物理 218Hz），免禁 AVB。**日常非必装**，与主仓双向协同；**刷后严禁回锁 BL** |
-| [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram)（本仓） | **独立 ZRAM 侧载仓** · `v1.1.1`（仅 `PKR110`） | 纯源码 CI 编译 GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` 模块（ColorOS 15/16/17 双变体 CRC 自动选包）；面向**只需轻量独立 ZRAM 压缩**的 Ace 5 Pro 用户，与梦华萤律内置单开关 **二选一（`rc=7` 自动让渡不双加载）** |
+| [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram)（本仓） | **独立 ZRAM 侧载仓** · `v1.1.2`（仅 `PKR110`） | 纯源码 CI 编译 GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` 模块（ColorOS 15/16/17 双变体 CRC 自动选包）；面向**只需轻量独立 ZRAM 压缩**的 Ace 5 Pro 用户，与梦华萤律内置单开关 **二选一（`rc=7` 自动让渡不双加载）** |
 | [**`ace5pro-pps5a-ko`**](https://github.com/Menghua-ovo/ace5pro-pps5a-ko) | **研究归档**（停更 · `v0.4`） | 原厂 3A DTBO 免改分区 5A PPS 早期 25 项可逆写入 PoC 实证归档（日常请直接用梦华萤律 Hook G）；**严禁与梦华萤律 `cvchg.ko` 或上游 `op13-cvchg` 同时加载** |
 | [`Ace5Pro-Touch-Module`](https://github.com/Menghua-ovo/Ace5Pro-Touch-Module) | **历史归档**（停更 · `V1.1.1`） | 早期独立触控采样率模块，功能已并入 `menghua-tempo` |
 | [`ace5pro-dtbo-charging-tweaker`](https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker) | **历史归档**（停更 · `v1.0.0`） | 早期仅充电 DTBO 修改工具，已由 **萤律 DTBO**（`ace5pro-dtbo-tweaker`）取代 |
