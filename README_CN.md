@@ -18,18 +18,10 @@
 
 <!-- 第一排：动态实时徽章 -->
 <p>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da" alt="Latest Release" />
-  </a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases">
-    <img src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f" alt="Total Downloads" />
-  </a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers">
-    <img src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341" alt="GitHub Stars" />
-  </a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681" alt="License" />
-  </a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><img src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da" alt="Latest Release" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases"><img src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f" alt="Total Downloads" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers"><img src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341" alt="GitHub Stars" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681" alt="License" /></a>
 </p>
 
 <!-- 第二排：适配环境静态徽章 -->
@@ -42,9 +34,7 @@
 
 <!-- 第三排：社区交流 -->
 <p>
-  <a href="https://qm.qq.com/q/8QIkbbEARG">
-    <img src="https://img.shields.io/badge/Project%20MHT%20QQ%E7%BE%A4-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ 群：Project MHT（1139289736）" />
-  </a>
+  <a href="https://qm.qq.com/q/8QIkbbEARG"><img src="https://img.shields.io/badge/Project%20MHT%20QQ%E7%BE%A4-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ 群：Project MHT（1139289736）" /></a>
 </p>
 
 <!-- 页内快速导航 -->
@@ -153,6 +143,7 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 - [x] **阶段 L3**：Ace 5 Pro 真机冷启动（`0.91s` preinit / `20ms` 接管）、下游 3 模块零报错、`sddc_stat`、四算法 512 MiB 基准、CLI 同步与 `disable/enable` 清理还原全绿验收
 - [x] **阶段 L4**：首个正式版（`v1.0.0`）发版并反哺主力模块 **梦华萤律**（原 `ace5pro-menghua-tool`，自 `V3.1.0` 首次内置、`V3.2.0+` 升级为 `PKR110` 专属单开关算法驱动一体化）
 - [x] **阶段 L5（`v1.1.0`）**：扩展 ColorOS 15 / 16 / 17 全系官包支持（CI 同树增量编译产出 `c17` 与 `c16` 双导入/导出 CRC 变体均过七重门禁与 `__versions` 符号隔离断言，安装期纯 POSIX ELF64 解析按本机下游符号 CRC 自动选包，未知/矛盾 Fail-Closed 拒装，自适应精简下游拓扑；已在 ColorOS 16 `PKR110_16.0.7.200` / `6.6.89-android15-8-4k` 真机实测加载 `lz4kds` 与 `sddc_stat` 通过）
+- [x] **阶段 L6（`v1.1.1`）**：彻底解耦 `zs_lookup_class_index*` 外部导入依赖，改为单次编译产出统一导入表，原生通吃 ColorOS 15/16（`6.6.89`）、ColorOS `16.0.10.500` 混合 ABI（`6.6.118` `zsmalloc` + C16 下游导出 CRC）与 ColorOS 17（`6.6.118+`）
 
 <div align="center">
 <p>
