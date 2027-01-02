@@ -27,7 +27,7 @@
 </p>
 
 <p>
-  <a href="https://qm.qq.com/q/8QIkbbEARG"><img height="20" src="https://img.shields.io/badge/Project%20MHT%20QQ%20Group-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ Group: Project MHT (1139289736)" /></a>
+  <a href="https://qm.qq.com/q/8QIkbbEARG"><img height="20" src="https://img.shields.io/badge/Project%20MHT%20QQ%20Community-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ Community: Project MHT (1139289736)" /></a>
 </p>
 
 <p>
@@ -302,7 +302,7 @@ This repository provides PKR110 integration, hardening, and reproducible pure-so
 
 - **Maintainer**: GitHub [**@Menghua-ovo**](https://github.com/Menghua-ovo) / Coolapk [**@使一颗心免于哀伤_**](https://www.coolapk.com/u/2890594)
 - **Bug Reports**: Please attach `uname -r`, your ColorOS build version, and full output of `sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh status`.
-- **Community**: QQ Group [**Project MHT**](https://qm.qq.com/q/8QIkbbEARG) (`1139289736`)
+- **Community**: QQ Group [**Project MHT · Menghua Modding Community**](https://qm.qq.com/q/8QIkbbEARG) (`1139289736`) — multi-project open-source & Android modding group (Menghua Tempo / Oplus, TB710FU, and more)
 
 ---
 
