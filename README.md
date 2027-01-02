@@ -1,8 +1,11 @@
 <div align="center">
 
-<p><img src="assets/icon-lz4kds-squircle.svg" width="96" alt="Ace 5 Pro LZ4KDS ZRAM Wing Chip Logo" /></p>
-
-<h1>Ace 5 Pro LZ4KDS ZRAM</h1>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/repo-hero-en-dark.svg" />
+    <img src="assets/repo-hero-en-light.svg" width="100%" alt="Ace 5 Pro LZ4KDS ZRAM" />
+  </picture>
+</p>
 
 <p><b>English · <a href="README_CN.md">简体中文</a></b></p>
 
