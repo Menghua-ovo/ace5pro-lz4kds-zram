@@ -9,32 +9,25 @@
 
 <p><b>English · <a href="README_CN.md">简体中文</a></b></p>
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/wing-inline-dark.svg" />
-    <img src="assets/wing-inline-light.svg" width="18" height="14" alt="" />
-  </picture>
-  <b>Menghua Tempo Ecosystem · Standalone Pure-Source LZ4KDS + SDDC ZRAM Sideload Module for OnePlus Ace 5 Pro (PKR110)</b>
-</p>
 
 <p>Standalone KernelSU <code>preinit</code> ZRAM compression module (ID: <code>ace5pro_lz4kds</code>) built for <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17 (GKI <code>6.6-android15-8-4k</code>, including ColorOS 16.0.10.500 hybrid ABI <code>6.6.118</code>). Built purely from source in GitHub Actions with unified imports, dual C17/C16 export-CRC variants, and a seven-gate ELF/ABI/CRC verifier. Automatically selects the matching variant by inspecting on-device stock downstream module CRCs and reuses stock <code>zsmalloc</code> without shipping any proprietary binaries.</p>
 
 <p>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><img src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da" alt="Latest Release" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases"><img src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f" alt="Total Downloads" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers"><img src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341" alt="GitHub Stars" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681" alt="License" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><img height="20" src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da&cacheSeconds=300" alt="Latest Release" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases"><img height="20" src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f&cacheSeconds=300" alt="Total Downloads" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers"><img height="20" src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341&cacheSeconds=300" alt="GitHub Stars" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE"><img height="20" src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681&cacheSeconds=300" alt="License" /></a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Device-OnePlus%20Ace%205%20Pro-eb0028?style=flat-square&logo=oneplus&logoColor=white" alt="Device" />
-  <img src="https://img.shields.io/badge/Kernel-GKI%206.6%20android15--8-FCC624?style=flat-square&logo=linux&logoColor=black" alt="GKI 6.6 android15-8" />
-  <img src="https://img.shields.io/badge/Root-KernelSU%20preinit-4c8bf5?style=flat-square&logo=android&logoColor=white" alt="KernelSU preinit" />
-  <img src="https://img.shields.io/badge/ColorOS-15%E2%80%9317-0969da?style=flat-square" alt="ColorOS 15-17" />
+  <img height="20" src="https://img.shields.io/badge/Device-OnePlus%20Ace%205%20Pro-eb0028?style=flat-square&logo=oneplus&logoColor=white" alt="Device" />
+  <img height="20" src="https://img.shields.io/badge/Kernel-GKI%206.6%20android15--8-FCC624?style=flat-square&logo=linux&logoColor=black" alt="GKI 6.6 android15-8" />
+  <img height="20" src="https://img.shields.io/badge/Root-KernelSU%20preinit-4c8bf5?style=flat-square&logo=android&logoColor=white" alt="KernelSU preinit" />
+  <img height="20" src="https://img.shields.io/badge/ColorOS-15%E2%80%9317-0969da?style=flat-square" alt="ColorOS 15-17" />
 </p>
 
 <p>
-  <a href="https://qm.qq.com/q/8QIkbbEARG"><img src="https://img.shields.io/badge/Project%20MHT%20QQ%20Group-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ Group: Project MHT (1139289736)" /></a>
+  <a href="https://qm.qq.com/q/8QIkbbEARG"><img height="20" src="https://img.shields.io/badge/Project%20MHT%20QQ%20Group-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ Group: Project MHT (1139289736)" /></a>
 </p>
 
 <p>

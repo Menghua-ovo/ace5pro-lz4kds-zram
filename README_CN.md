@@ -9,35 +9,28 @@
 
 <p><b><a href="README.md">English</a> · 简体中文</b></p>
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/wing-inline-dark.svg" />
-    <img src="assets/wing-inline-light.svg" width="18" height="14" alt="" />
-  </picture>
-  <b>Menghua Tempo Ecosystem · 一加 Ace 5 Pro（PKR110）独立纯开源 LZ4KDS + SDDC ZRAM 侧载模块</b>
-</p>
 
 <p>面向 <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17（GKI <code>6.6-android15-8-4k</code>，含 ColorOS 16.0.10.500 混合 ABI <code>6.6.118</code>）的独立 KernelSU <code>preinit</code> 内存压缩侧载模块（ID：<code>ace5pro_lz4kds</code>）：纯源码 CI 单次编译产出统一导入表 + C17 / C16 双导出 CRC 变体 + 七重 ELF/ABI/CRC 硬门禁，安装期按本机原厂下游模块符号 CRC 自动路由，直接复用机内原厂 <code>zsmalloc</code>，不打包任何原厂闭源二进制。</p>
 
 <!-- 第一排：动态实时徽章 -->
 <p>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><img src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da" alt="Latest Release" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases"><img src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f" alt="Total Downloads" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers"><img src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341" alt="GitHub Stars" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681" alt="License" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><img height="20" src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da&cacheSeconds=300" alt="Latest Release" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases"><img height="20" src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f&cacheSeconds=300" alt="Total Downloads" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers"><img height="20" src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341&cacheSeconds=300" alt="GitHub Stars" /></a>
+  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE"><img height="20" src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681&cacheSeconds=300" alt="License" /></a>
 </p>
 
 <!-- 第二排：适配环境静态徽章 -->
 <p>
-  <img src="https://img.shields.io/badge/Device-OnePlus%20Ace%205%20Pro-eb0028?style=flat-square&logo=oneplus&logoColor=white" alt="Device" />
-  <img src="https://img.shields.io/badge/Kernel-GKI%206.6%20android15--8-FCC624?style=flat-square&logo=linux&logoColor=black" alt="GKI 6.6 android15-8" />
-  <img src="https://img.shields.io/badge/Root-KernelSU%20preinit-4c8bf5?style=flat-square&logo=android&logoColor=white" alt="KernelSU preinit" />
-  <img src="https://img.shields.io/badge/ColorOS-15%E2%80%9317-0969da?style=flat-square" alt="ColorOS 15-17" />
+  <img height="20" src="https://img.shields.io/badge/Device-OnePlus%20Ace%205%20Pro-eb0028?style=flat-square&logo=oneplus&logoColor=white" alt="Device" />
+  <img height="20" src="https://img.shields.io/badge/Kernel-GKI%206.6%20android15--8-FCC624?style=flat-square&logo=linux&logoColor=black" alt="GKI 6.6 android15-8" />
+  <img height="20" src="https://img.shields.io/badge/Root-KernelSU%20preinit-4c8bf5?style=flat-square&logo=android&logoColor=white" alt="KernelSU preinit" />
+  <img height="20" src="https://img.shields.io/badge/ColorOS-15%E2%80%9317-0969da?style=flat-square" alt="ColorOS 15-17" />
 </p>
 
 <!-- 第三排：社区交流 -->
 <p>
-  <a href="https://qm.qq.com/q/8QIkbbEARG"><img src="https://img.shields.io/badge/Project%20MHT%20QQ%E7%BE%A4-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ 群：Project MHT（1139289736）" /></a>
+  <a href="https://qm.qq.com/q/8QIkbbEARG"><img height="20" src="https://img.shields.io/badge/Project%20MHT%20QQ%E7%BE%A4-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ 群：Project MHT（1139289736）" /></a>
 </p>
 
 <!-- 页内快速导航 -->
