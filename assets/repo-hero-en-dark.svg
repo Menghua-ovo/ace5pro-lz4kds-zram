@@ -17,29 +17,29 @@
   <rect x="1" y="1" width="878" height="176" rx="22" fill="url(#rh_lz4kds_chip_en_d_g1)"/>
   <rect x="1" y="1" width="878" height="176" rx="22" fill="url(#rh_lz4kds_chip_en_d_g2)"/>
 
-  <rect x="708" y="24" width="132" height="130" rx="22" fill="#07182b" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.6"/>
-  <rect x="722" y="38" width="104" height="102" rx="14" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="720" y="26" width="126" height="126" rx="22" fill="#07182b" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.6"/>
+  <rect x="734" y="40" width="98" height="98" rx="14" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="6 4"/>
   <g stroke="#5eead4" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round">
-    <line x1="744" y1="13" x2="744" y2="21"/><line x1="774" y1="13" x2="774" y2="21"/><line x1="804" y1="13" x2="804" y2="21"/>
-    <line x1="744" y1="157" x2="744" y2="165"/><line x1="774" y1="157" x2="774" y2="165"/><line x1="804" y1="157" x2="804" y2="165"/>
-    <line x1="697" y1="60" x2="705" y2="60"/><line x1="697" y1="89" x2="705" y2="89"/><line x1="697" y1="118" x2="705" y2="118"/>
-    <line x1="843" y1="60" x2="851" y2="60"/><line x1="843" y1="89" x2="851" y2="89"/><line x1="843" y1="118" x2="851" y2="118"/>
+    <line x1="755" y1="15" x2="755" y2="23"/><line x1="783" y1="15" x2="783" y2="23"/><line x1="811" y1="15" x2="811" y2="23"/>
+    <line x1="755" y1="155" x2="755" y2="163"/><line x1="783" y1="155" x2="783" y2="163"/><line x1="811" y1="155" x2="811" y2="163"/>
+    <line x1="709" y1="61" x2="717" y2="61"/><line x1="709" y1="89" x2="717" y2="89"/><line x1="709" y1="117" x2="717" y2="117"/>
+    <line x1="849" y1="61" x2="857" y2="61"/><line x1="849" y1="89" x2="857" y2="89"/><line x1="849" y1="117" x2="857" y2="117"/>
   </g>
-  <g transform="translate(722, 34) scale(0.25)">
+  <g transform="translate(733, 36) scale(0.24)">
     <path fill="url(#rh_lz4kds_chip_en_d_wg)" d="M 29,83.5 C 62,102.5 107,94.5 148,129.5 L 188,174.5 L 165,207.5 C 149,176.5 109,172.5 82,155.5 C 53,136.5 40,111.5 29,83.5 Z M 48,129.5 Q 61,161.5 73,180.5 C 89,205.5 119,213.5 159,210.5 L 142,180.5 L 130,183.5 Q 91,180.5 71,157.5 Q 58,144.5 48,129.5 Z M 141,76.5 Q 174,93.5 195,142.5 L 175,122.5 Q 161,98.5 141,76.5 Z M 171,223.5 C 114,218.5 71,247.5 53,319.5 Q 71,304.5 105,291.5 C 135,279.5 158,258.5 171,223.5 Z M 173,251.5 Q 159,289.5 122,311.5 L 95,339.5 L 129,320.5 Q 163,299.5 173,251.5 Z M 387,83.5 C 354,102.5 309,94.5 268,129.5 L 228,174.5 L 251,207.5 C 267,176.5 307,172.5 334,155.5 C 363,136.5 376,111.5 387,83.5 Z M 368,129.5 Q 355,161.5 343,180.5 C 327,205.5 297,213.5 257,210.5 L 274,180.5 L 286,183.5 Q 325,180.5 345,157.5 Q 358,144.5 368,129.5 Z M 275,76.5 Q 242,93.5 221,142.5 L 241,122.5 Q 255,98.5 275,76.5 Z M 245,223.5 C 302,218.5 345,247.5 363,319.5 Q 345,304.5 311,291.5 C 281,279.5 258,258.5 245,223.5 Z M 243,251.5 Q 257,289.5 294,311.5 L 321,339.5 L 287,320.5 Q 253,299.5 243,251.5 Z M 195,283.5 L 208,297.5 L 221,283.5 L 208,328.5 Z"/><path fill="#fbbf24" d="M 208,145.5 C 215,176.5 221,193.5 247,205.5 C 224,216.5 216,235.5 208,276.5 C 200,235.5 192,216.5 169,205.5 C 195,193.5 201,176.5 208,145.5 Z"/>
   </g>
 
   <text x="38" y="56" fill="#f0f9ff" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="25" font-weight="700" letter-spacing="0.2">Ace 5 Pro LZ4KDS ZRAM</text>
   <text x="38" y="88" fill="#bae6fd" font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.2" font-weight="400">Standalone Pure-Source KernelSU preinit LZ4KDS + SDDC Module for PKR110</text>
 
-  <g font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11" font-weight="600">
-    <rect x="38.0" y="114" width="169.8" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
-    <text x="122.9" y="131.5" text-anchor="middle" fill="#7dd3fc">Pure-Source CI Build</text>
-    <rect x="215.8" y="114" width="210.2" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
-    <text x="320.9" y="131.5" text-anchor="middle" fill="#7dd3fc">C15–C17 Auto CRC Routing</text>
-    <rect x="434.0" y="114" width="165.5" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
-    <text x="516.8" y="131.5" text-anchor="middle" fill="#7dd3fc">7-Gate ELF Verifier</text>
-    <rect x="607.6" y="114" width="111.2" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
-    <text x="663.2" y="131.5" text-anchor="middle" fill="#7dd3fc">GPL-2.0-only</text>
+  <g font-family="system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" font-weight="600">
+    <rect x="38.0" y="114" width="109.7" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
+    <text x="92.8" y="131.5" text-anchor="middle" fill="#7dd3fc">Pure-Source CI</text>
+    <rect x="155.7" y="114" width="119.2" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
+    <text x="215.3" y="131.5" text-anchor="middle" fill="#7dd3fc">C15–17 Auto CRC</text>
+    <rect x="282.9" y="114" width="138.7" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
+    <text x="352.3" y="131.5" text-anchor="middle" fill="#7dd3fc">7-Gate ELF Verifier</text>
+    <rect x="429.6" y="114" width="95.1" height="27" rx="13.5" fill="#0b253d" fill-opacity="0.90" stroke="#29698f" stroke-width="1.15"/>
+    <text x="477.2" y="131.5" text-anchor="middle" fill="#7dd3fc">GPL-2.0-only</text>
   </g>
 </svg>

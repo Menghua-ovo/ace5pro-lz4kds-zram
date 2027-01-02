@@ -87,12 +87,58 @@
 
 Measured on OnePlus Ace 5 Pro (`PKR110` / ColorOS 17 / `6.6.118-android15-8-4k`) using `whitewhale0612/zram-bench` (`mkcorpus` + 4-thread direct random-read `fio`) on an identical 512 MiB real `zram0` swap corpus:
 
-| Algorithm | 512 MiB Write | Physical RAM Used | Ratio (`orig/comp`) | 4K RandRead / Latency | 16K RandRead / Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `lz4` (stock default) | 307 MiB/s | 208.4 MiB | 2.523x | 3930.9 MiB/s / 3.68 µs | 5040.9 MiB/s / 12.12 µs |
-| `zstdn_o` (ColorOS high-comp) | 121 MiB/s | 164.2 MiB | 3.216x | 1920.3 MiB/s / 7.83 µs | 2299.6 MiB/s / 26.85 µs |
-| `lz4kd` (LZ4KD) | 278 MiB/s | 205.9 MiB | 2.552x | **4420.3 MiB/s / 3.24 µs** | **5779.3 MiB/s / 10.51 µs** |
-| **`lz4kds` (LZ4KD + SDDC)** | **235 MiB/s** | **147.8 MiB** | **3.570x** | **3222.0 MiB/s / 4.57 µs** | **3979.0 MiB/s / 15.41 µs** |
+<table>
+  <thead>
+    <tr>
+      <th align="left">Algorithm</th>
+      <th align="center">512 MiB Write</th>
+      <th align="center">Physical RAM Used</th>
+      <th align="center">Ratio (<code>orig/comp</code>)</th>
+      <th align="center">4K RandRead / Latency</th>
+      <th align="center">16K RandRead / Latency</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>lz4</code> (stock default)</td>
+      <td align="center">307 MiB/s</td>
+      <td align="center">208.4 MiB</td>
+      <td align="center">2.523x</td>
+      <td align="center">3930.9 MiB/s / 3.68 µs</td>
+      <td align="center">5040.9 MiB/s / 12.12 µs</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><code>zstdn_o</code> (ColorOS high-comp)</td>
+      <td align="center">121 MiB/s</td>
+      <td align="center">164.2 MiB</td>
+      <td align="center">3.216x</td>
+      <td align="center">1920.3 MiB/s / 7.83 µs</td>
+      <td align="center">2299.6 MiB/s / 26.85 µs</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><code>lz4kd</code> (LZ4KD)</td>
+      <td align="center">278 MiB/s</td>
+      <td align="center">205.9 MiB</td>
+      <td align="center">2.552x</td>
+      <td align="center"><strong>4420.3 MiB/s / 3.24 µs</strong></td>
+      <td align="center"><strong>5779.3 MiB/s / 10.51 µs</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><strong><code>lz4kds</code> (LZ4KD + SDDC)</strong></td>
+      <td align="center"><strong>235 MiB/s</strong></td>
+      <td align="center"><strong>147.8 MiB</strong></td>
+      <td align="center"><strong>3.570x</strong></td>
+      <td align="center"><strong>3222.0 MiB/s / 4.57 µs</strong></td>
+      <td align="center"><strong>3979.0 MiB/s / 15.41 µs</strong></td>
+    </tr>
+  </tbody>
+</table>
 
 - vs. stock `zstdn_o`: **10.0% less physical RAM**, **+94% faster writes**, **+67.8% / +73.0% higher 4K/16K random-read throughput**, and **-41.6% / -42.6% lower latency**.
 - vs. stock `lz4`: **29.1% less physical RAM** with only `+0.89 µs` 4K read latency delta; real-world daily compression ratio reaches **5.04x** with `conversion_failures=0` and `decode_failures=0`.
@@ -124,13 +170,56 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 
 This repository provides PKR110 integration, hardening, and reproducible pure-source CI packaging. Core algorithms and driver foundations come from the following open-source projects (refer to per-file headers for full copyright and SPDX notices):
 
-| Component | Upstream Project / Author | License | Path in Repo |
-| :--- | :--- | :--- | :--- |
-| `oplus_bsp_hybridswap_zram` skeleton / HybridSwap / `kcompressd` | [OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750](https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750) (`oneplus/sm8750_b_16.0.0_oneplus_ace5_pro`) | `GPL-2.0-only` / Dual BSD/GPL | `src/hybridswap/`, `src/kcompressd.*`, `src/zram_drv.*` |
-| LZ4KD codec & delta compression | Huawei Technologies Co., Ltd. (HiSilicon) | `BSD-3-Clause OR GPL-2.0` | `src/lz4kd/` |
-| Crystal SDDC similar-page deduplication & benchmarks | [whitewhale0612/android_kernel_common_oneplus_sm8750-C16](https://github.com/whitewhale0612/android_kernel_common_oneplus_sm8750-C16), [Wcoom/oneplus_sm8750_kernel](https://github.com/Wcoom/oneplus_sm8750_kernel), [whitewhale0612/zram-bench](https://github.com/whitewhale0612/zram-bench) | `GPL-2.0-or-later` / `GPL-2.0` | `src/sddc/` |
-| OPLUS `hybridswap_zram` compatibility layer (`zcomp`/`zram_drv` hooks, `crystal_sddc_compat.h`, selftest) | [jkHXQ/RMX5010-lz4kds-zram](https://github.com/jkHXQ/RMX5010-lz4kds-zram) (codxe) | `GPL-2.0` / `GPL-2.0-or-later` | `src/zcomp.*`, `src/zram_drv.*`, `src/crystal_sddc_compat.h` |
-| Sideload verification & KSU `preinit` practices | [tanxue0118/lz4kds](https://github.com/tanxue0118/lz4kds) | `GPL-2.0` | Reference |
+<table>
+  <thead>
+    <tr>
+      <th align="left">Component</th>
+      <th align="left">Upstream Project / Author</th>
+      <th align="left">License</th>
+      <th align="left">Path in Repo</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>oplus_bsp_hybridswap_zram</code> skeleton / HybridSwap / <code>kcompressd</code></td>
+      <td><a href="https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750">OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750</a> (<code>oneplus/sm8750_b_16.0.0_oneplus_ace5_pro</code>)</td>
+      <td><code>GPL-2.0-only</code> / Dual BSD/GPL</td>
+      <td><code>src/hybridswap/</code>, <code>src/kcompressd.*</code>, <code>src/zram_drv.*</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>LZ4KD codec &amp; delta compression</td>
+      <td>Huawei Technologies Co., Ltd. (HiSilicon)</td>
+      <td><code>BSD-3-Clause OR GPL-2.0</code></td>
+      <td><code>src/lz4kd/</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>Crystal SDDC similar-page deduplication &amp; benchmarks</td>
+      <td><a href="https://github.com/whitewhale0612/android_kernel_common_oneplus_sm8750-C16">whitewhale0612/android_kernel_common_oneplus_sm8750-C16</a>, <a href="https://github.com/Wcoom/oneplus_sm8750_kernel">Wcoom/oneplus_sm8750_kernel</a>, <a href="https://github.com/whitewhale0612/zram-bench">whitewhale0612/zram-bench</a></td>
+      <td><code>GPL-2.0-or-later</code> / <code>GPL-2.0</code></td>
+      <td><code>src/sddc/</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>OPLUS <code>hybridswap_zram</code> compatibility layer (<code>zcomp</code>/<code>zram_drv</code> hooks, <code>crystal_sddc_compat.h</code>, selftest)</td>
+      <td><a href="https://github.com/jkHXQ/RMX5010-lz4kds-zram">jkHXQ/RMX5010-lz4kds-zram</a> (codxe)</td>
+      <td><code>GPL-2.0</code> / <code>GPL-2.0-or-later</code></td>
+      <td><code>src/zcomp.*</code>, <code>src/zram_drv.*</code>, <code>src/crystal_sddc_compat.h</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>Sideload verification &amp; KSU <code>preinit</code> practices</td>
+      <td><a href="https://github.com/tanxue0118/lz4kds">tanxue0118/lz4kds</a></td>
+      <td><code>GPL-2.0</code></td>
+      <td>Reference</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
@@ -162,14 +251,57 @@ This repository provides PKR110 integration, hardening, and reproducible pure-so
 
 ## Related Projects
 
-| Repository | Scope & Role | Notes / Coexistence |
-| :--- | :--- | :--- |
-| [**`menghua-tempo`**](https://github.com/Menghua-ovo/menghua-tempo) | **Primary Suite** · Menghua Tempo | All-in-one OPLUS/OnePlus charging & system tuning module (**tailored for Ace 5 Pro**): Rust daemon + 5-KMI `cvchg.ko` + 5+20 WebUI & companion App, including built-in single-toggle `lz4kds` on `PKR110` |
-| [**`ace5pro-dtbo-tweaker`**](https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker) | **Offline DTBO Tool** · Tempo DTBO (`PKR110` only) | On-device DTBO hardware unlocker: 5A PPS, 7A UFCS, SuperVOOC steps, and dual-mode OC (≤144 Hz / 218 Hz), AVB-safe. Optional companion; **never relock BL after flashing** |
-| [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram) (this repo) | **Standalone ZRAM** · `v1.1.2` (`PKR110` only) | Pure-source GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` module (ColorOS 15–17 incl. `16.0.10.500` hybrid ABI); choose either this or Menghua Tempo's built-in option (`rc=7` auto-yield) |
-| [**`ace5pro-pps5a-ko`**](https://github.com/Menghua-ovo/ace5pro-pps5a-ko) | **Research Archive** (EOL · `v0.4`) | Early reversible 5A PPS kernel PoC for stock 3A DTBO; use Menghua Tempo Hook G for daily use; **never load alongside `cvchg.ko`** |
-| [`Ace5Pro-Touch-Module`](https://github.com/Menghua-ovo/Ace5Pro-Touch-Module) | **Archived** (EOL · `V1.1.1`) | Early standalone touch sampling rate module, merged into `menghua-tempo` |
-| [`ace5pro-dtbo-charging-tweaker`](https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker) | **Archived** (EOL · `v1.0.0`) | Early charging-only DTBO tweaker, superseded by `ace5pro-dtbo-tweaker` |
+<table>
+  <thead>
+    <tr>
+      <th align="left">Repository</th>
+      <th align="left">Scope &amp; Role</th>
+      <th align="left">Notes / Coexistence</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/menghua-tempo"><strong><code>menghua-tempo</code></strong></a></td>
+      <td><strong>Primary Suite</strong> · Menghua Tempo</td>
+      <td>All-in-one OPLUS/OnePlus charging &amp; system tuning module (<strong>tailored for Ace 5 Pro</strong>): Rust daemon + 5-KMI <code>cvchg.ko</code> + 5+20 WebUI &amp; companion App, including built-in single-toggle <code>lz4kds</code> on <code>PKR110</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker"><strong><code>ace5pro-dtbo-tweaker</code></strong></a></td>
+      <td><strong>Offline DTBO Tool</strong> · Tempo DTBO (<code>PKR110</code> only)</td>
+      <td>On-device DTBO hardware unlocker: 5A PPS, 7A UFCS, SuperVOOC steps, and dual-mode OC (≤144 Hz / 218 Hz), AVB-safe. Optional companion; <strong>never relock BL after flashing</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram"><strong><code>ace5pro-lz4kds-zram</code></strong></a> (this repo)</td>
+      <td><strong>Standalone ZRAM</strong> · <code>v1.1.2</code> (<code>PKR110</code> only)</td>
+      <td>Pure-source GPL-2.0 <code>LZ4KDS + SDDC</code> KSU <code>preinit</code> module (ColorOS 15–17 incl. <code>16.0.10.500</code> hybrid ABI); choose either this or Menghua Tempo's built-in option (<code>rc=7</code> auto-yield)</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-pps5a-ko"><strong><code>ace5pro-pps5a-ko</code></strong></a></td>
+      <td><strong>Research Archive</strong> (EOL · <code>v0.4</code>)</td>
+      <td>Early reversible 5A PPS kernel PoC for stock 3A DTBO; use Menghua Tempo Hook G for daily use; <strong>never load alongside <code>cvchg.ko</code></strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/Ace5Pro-Touch-Module"><code>Ace5Pro-Touch-Module</code></a></td>
+      <td><strong>Archived</strong> (EOL · <code>V1.1.1</code>)</td>
+      <td>Early standalone touch sampling rate module, merged into <code>menghua-tempo</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker"><code>ace5pro-dtbo-charging-tweaker</code></a></td>
+      <td><strong>Archived</strong> (EOL · <code>v1.0.0</code>)</td>
+      <td>Early charging-only DTBO tweaker, superseded by <code>ace5pro-dtbo-tweaker</code></td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 

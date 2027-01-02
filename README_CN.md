@@ -91,12 +91,58 @@
 
 在一加 Ace 5 Pro（`PKR110` / ColorOS 17 / `6.6.118-android15-8-4k`）上，使用 `whitewhale0612/zram-bench` 的 `mkcorpus` + `fio`（4 线程直接随机读）对同一份 512 MiB 真实 `zram0` 换出样本实测对比：
 
-| 算法 | 512 MiB 写入 | 实际占物理 RAM | 压缩比 (`orig/comp`) | 4K 随机读 / 延迟 | 16K 随机读 / 延迟 |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `lz4`（原厂默认） | 307 MiB/s | 208.4 MiB | 2.523x | 3930.9 MiB/s / 3.68 µs | 5040.9 MiB/s / 12.12 µs |
-| `zstdn_o`（ColorOS 高压缩） | 121 MiB/s | 164.2 MiB | 3.216x | 1920.3 MiB/s / 7.83 µs | 2299.6 MiB/s / 26.85 µs |
-| `lz4kd`（LZ4KD） | 278 MiB/s | 205.9 MiB | 2.552x | **4420.3 MiB/s / 3.24 µs** | **5779.3 MiB/s / 10.51 µs** |
-| **`lz4kds`（LZ4KD + SDDC）** | **235 MiB/s** | **147.8 MiB** | **3.570x** | **3222.0 MiB/s / 4.57 µs** | **3979.0 MiB/s / 15.41 µs** |
+<table>
+  <thead>
+    <tr>
+      <th align="left">算法</th>
+      <th align="center">512 MiB 写入</th>
+      <th align="center">实际占物理 RAM</th>
+      <th align="center">压缩比 (<code>orig/comp</code>)</th>
+      <th align="center">4K 随机读 / 延迟</th>
+      <th align="center">16K 随机读 / 延迟</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>lz4</code>（原厂默认）</td>
+      <td align="center">307 MiB/s</td>
+      <td align="center">208.4 MiB</td>
+      <td align="center">2.523x</td>
+      <td align="center">3930.9 MiB/s / 3.68 µs</td>
+      <td align="center">5040.9 MiB/s / 12.12 µs</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><code>zstdn_o</code>（ColorOS 高压缩）</td>
+      <td align="center">121 MiB/s</td>
+      <td align="center">164.2 MiB</td>
+      <td align="center">3.216x</td>
+      <td align="center">1920.3 MiB/s / 7.83 µs</td>
+      <td align="center">2299.6 MiB/s / 26.85 µs</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><code>lz4kd</code>（LZ4KD）</td>
+      <td align="center">278 MiB/s</td>
+      <td align="center">205.9 MiB</td>
+      <td align="center">2.552x</td>
+      <td align="center"><strong>4420.3 MiB/s / 3.24 µs</strong></td>
+      <td align="center"><strong>5779.3 MiB/s / 10.51 µs</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><strong><code>lz4kds</code>（LZ4KD + SDDC）</strong></td>
+      <td align="center"><strong>235 MiB/s</strong></td>
+      <td align="center"><strong>147.8 MiB</strong></td>
+      <td align="center"><strong>3.570x</strong></td>
+      <td align="center"><strong>3222.0 MiB/s / 4.57 µs</strong></td>
+      <td align="center"><strong>3979.0 MiB/s / 15.41 µs</strong></td>
+    </tr>
+  </tbody>
+</table>
 
 - 相比原厂 `zstdn_o`：**物理内存再省 10.0%**，写入快 **+94%**，4K/16K 随机读吞吐高 **+67.8% / +73.0%**、平均延迟降 **-41.6% / -42.6%**；
 - 相比原厂 `lz4`：**物理内存暴省 29.1%**，4K 延迟仅增加 `0.89 µs`；开机日常使用实测综合压缩比可达 **5.04x**，`conversion_failures=0` / `decode_failures=0`。
@@ -128,13 +174,56 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 
 本项目为面向一加 Ace 5 Pro（PKR110）的适配、加固与纯源码 CI 工程集成，核心算法与驱动骨架均源自以下开源项目与作者，版权与许可证以各源文件头部声明为准：
 
-| 组件 | 原作者 / 上游项目 | 许可证 | 本仓位置 |
-| :--- | :--- | :--- | :--- |
-| `oplus_bsp_hybridswap_zram` 驱动骨架 / HybridSwap / `kcompressd` | [OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750](https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750)（`oneplus/sm8750_b_16.0.0_oneplus_ace5_pro`） | `GPL-2.0-only` / Dual BSD/GPL | `src/hybridswap/`, `src/kcompressd.*`, `src/zram_drv.*` |
-| LZ4KD 编解码与 Delta 压缩算法 | Huawei Technologies Co., Ltd. (HiSilicon) | `BSD-3-Clause OR GPL-2.0` | `src/lz4kd/` |
-| Crystal SDDC 相似页去重与增量状态机 / 基准测试 | [whitewhale0612/android_kernel_common_oneplus_sm8750-C16](https://github.com/whitewhale0612/android_kernel_common_oneplus_sm8750-C16)、[Wcoom/oneplus_sm8750_kernel](https://github.com/Wcoom/oneplus_sm8750_kernel)、[whitewhale0612/zram-bench](https://github.com/whitewhale0612/zram-bench) | `GPL-2.0-or-later` / `GPL-2.0` | `src/sddc/` |
-| OPLUS `hybridswap_zram` 适配层（`zcomp`/`zram_drv` 接点、`crystal_sddc_compat.h`、自检） | [jkHXQ/RMX5010-lz4kds-zram](https://github.com/jkHXQ/RMX5010-lz4kds-zram)（codxe） | `GPL-2.0` / `GPL-2.0-or-later` | `src/zcomp.*`, `src/zram_drv.*`, `src/crystal_sddc_compat.h` |
-| 侧载取证、符号门禁与 KSU 进阶工程实践参考 | [tanxue0118/lz4kds](https://github.com/tanxue0118/lz4kds) | `GPL-2.0` | 设计参考 |
+<table>
+  <thead>
+    <tr>
+      <th align="left">组件</th>
+      <th align="left">原作者 / 上游项目</th>
+      <th align="left">许可证</th>
+      <th align="left">本仓位置</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>oplus_bsp_hybridswap_zram</code> 驱动骨架 / HybridSwap / <code>kcompressd</code></td>
+      <td><a href="https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750">OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750</a>（<code>oneplus/sm8750_b_16.0.0_oneplus_ace5_pro</code>）</td>
+      <td><code>GPL-2.0-only</code> / Dual BSD/GPL</td>
+      <td><code>src/hybridswap/</code>, <code>src/kcompressd.*</code>, <code>src/zram_drv.*</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>LZ4KD 编解码与 Delta 压缩算法</td>
+      <td>Huawei Technologies Co., Ltd. (HiSilicon)</td>
+      <td><code>BSD-3-Clause OR GPL-2.0</code></td>
+      <td><code>src/lz4kd/</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>Crystal SDDC 相似页去重与增量状态机 / 基准测试</td>
+      <td><a href="https://github.com/whitewhale0612/android_kernel_common_oneplus_sm8750-C16">whitewhale0612/android_kernel_common_oneplus_sm8750-C16</a>、<a href="https://github.com/Wcoom/oneplus_sm8750_kernel">Wcoom/oneplus_sm8750_kernel</a>、<a href="https://github.com/whitewhale0612/zram-bench">whitewhale0612/zram-bench</a></td>
+      <td><code>GPL-2.0-or-later</code> / <code>GPL-2.0</code></td>
+      <td><code>src/sddc/</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>OPLUS <code>hybridswap_zram</code> 适配层（<code>zcomp</code>/<code>zram_drv</code> 接点、<code>crystal_sddc_compat.h</code>、自检）</td>
+      <td><a href="https://github.com/jkHXQ/RMX5010-lz4kds-zram">jkHXQ/RMX5010-lz4kds-zram</a>（codxe）</td>
+      <td><code>GPL-2.0</code> / <code>GPL-2.0-or-later</code></td>
+      <td><code>src/zcomp.*</code>, <code>src/zram_drv.*</code>, <code>src/crystal_sddc_compat.h</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td>侧载取证、符号门禁与 KSU 进阶工程实践参考</td>
+      <td><a href="https://github.com/tanxue0118/lz4kds">tanxue0118/lz4kds</a></td>
+      <td><code>GPL-2.0</code></td>
+      <td>设计参考</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
@@ -168,14 +257,57 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 
 生态开源仓库分工一览（选谁不踩坑）：
 
-| 仓库 | 定位与适用范围 | 说明 / 协作与互斥规则 |
-| :--- | :--- | :--- |
-| [**`menghua-tempo`**](https://github.com/Menghua-ovo/menghua-tempo) | **综合主力入口** · 梦华萤律 | **梦华萤律**（原梦华 Ace 5 Pro 工具箱）：欧加系充电管理与系统调校模块（**一加 Ace 5 Pro 深度定制**）；Rust 静态主控 + 5-KMI `cvchg.ko` + `5+20` 页 WebUI 与「萤律」APK，在 `PKR110` 上已内置同源单开关 `lz4kds` |
-| [**`ace5pro-dtbo-tweaker`**](https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker) | **离线分区工具** · 萤律 DTBO（仅 `PKR110`） | **萤律 DTBO**：硬件级修改 Ace 5 Pro DTBO 解锁满血 5A PPS、公版 UFCS 7A、SuperVOOC 阶梯与双模式刷新率超频（标准 ≤144Hz 免守护 / 超限 AD296 真物理 218Hz），免禁 AVB。**日常非必装**，与主仓双向协同；**刷后严禁回锁 BL** |
-| [**`ace5pro-lz4kds-zram`**](https://github.com/Menghua-ovo/ace5pro-lz4kds-zram)（本仓） | **独立 ZRAM 侧载仓** · `v1.1.2`（仅 `PKR110`） | 纯源码 CI 编译 GPL-2.0 `LZ4KDS + SDDC` KSU `preinit` 模块（ColorOS 15/16/17 双变体 CRC 自动选包）；面向**只需轻量独立 ZRAM 压缩**的 Ace 5 Pro 用户，与梦华萤律内置单开关 **二选一（`rc=7` 自动让渡不双加载）** |
-| [**`ace5pro-pps5a-ko`**](https://github.com/Menghua-ovo/ace5pro-pps5a-ko) | **研究归档**（停更 · `v0.4`） | 原厂 3A DTBO 免改分区 5A PPS 早期 25 项可逆写入 PoC 实证归档（日常请直接用梦华萤律 Hook G）；**严禁与梦华萤律 `cvchg.ko` 或上游 `op13-cvchg` 同时加载** |
-| [`Ace5Pro-Touch-Module`](https://github.com/Menghua-ovo/Ace5Pro-Touch-Module) | **历史归档**（停更 · `V1.1.1`） | 早期独立触控采样率模块，功能已并入 `menghua-tempo` |
-| [`ace5pro-dtbo-charging-tweaker`](https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker) | **历史归档**（停更 · `v1.0.0`） | 早期仅充电 DTBO 修改工具，已由 **萤律 DTBO**（`ace5pro-dtbo-tweaker`）取代 |
+<table>
+  <thead>
+    <tr>
+      <th align="left">仓库</th>
+      <th align="left">定位与适用范围</th>
+      <th align="left">说明 / 协作与互斥规则</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/menghua-tempo"><strong><code>menghua-tempo</code></strong></a></td>
+      <td><strong>综合主力入口</strong> · 梦华萤律</td>
+      <td><strong>梦华萤律</strong>（原梦华 Ace 5 Pro 工具箱）：欧加系充电管理与系统调校模块（<strong>一加 Ace 5 Pro 深度定制</strong>）；Rust 静态主控 + 5-KMI <code>cvchg.ko</code> + <code>5+20</code> 页 WebUI 与「萤律」APK，在 <code>PKR110</code> 上已内置同源单开关 <code>lz4kds</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-dtbo-tweaker"><strong><code>ace5pro-dtbo-tweaker</code></strong></a></td>
+      <td><strong>离线分区工具</strong> · 萤律 DTBO（仅 <code>PKR110</code>）</td>
+      <td><strong>萤律 DTBO</strong>：硬件级修改 Ace 5 Pro DTBO 解锁满血 5A PPS、公版 UFCS 7A、SuperVOOC 阶梯与双模式刷新率超频（标准 ≤144Hz 免守护 / 超限 AD296 真物理 218Hz），免禁 AVB。<strong>日常非必装</strong>，与主仓双向协同；<strong>刷后严禁回锁 BL</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram"><strong><code>ace5pro-lz4kds-zram</code></strong></a>（本仓）</td>
+      <td><strong>独立 ZRAM 侧载仓</strong> · <code>v1.1.2</code>（仅 <code>PKR110</code>）</td>
+      <td>纯源码 CI 编译 GPL-2.0 <code>LZ4KDS + SDDC</code> KSU <code>preinit</code> 模块（ColorOS 15/16/17 双变体 CRC 自动选包）；面向<strong>只需轻量独立 ZRAM 压缩</strong>的 Ace 5 Pro 用户，与梦华萤律内置单开关 <strong>二选一（<code>rc=7</code> 自动让渡不双加载）</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-pps5a-ko"><strong><code>ace5pro-pps5a-ko</code></strong></a></td>
+      <td><strong>研究归档</strong>（停更 · <code>v0.4</code>）</td>
+      <td>原厂 3A DTBO 免改分区 5A PPS 早期 25 项可逆写入 PoC 实证归档（日常请直接用梦华萤律 Hook G）；<strong>严禁与梦华萤律 <code>cvchg.ko</code> 或上游 <code>op13-cvchg</code> 同时加载</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/Ace5Pro-Touch-Module"><code>Ace5Pro-Touch-Module</code></a></td>
+      <td><strong>历史归档</strong>（停更 · <code>V1.1.1</code>）</td>
+      <td>早期独立触控采样率模块，功能已并入 <code>menghua-tempo</code></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><a href="https://github.com/Menghua-ovo/ace5pro-dtbo-charging-tweaker"><code>ace5pro-dtbo-charging-tweaker</code></a></td>
+      <td><strong>历史归档</strong>（停更 · <code>v1.0.0</code>）</td>
+      <td>早期仅充电 DTBO 修改工具，已由 <strong>萤律 DTBO</strong>（<code>ace5pro-dtbo-tweaker</code>）取代</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
