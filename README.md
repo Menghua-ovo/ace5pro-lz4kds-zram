@@ -10,32 +10,22 @@
 <p><b>English · <a href="README_CN.md">简体中文</a></b></p>
 
 
-<p>Standalone KernelSU <code>preinit</code> ZRAM compression module (ID: <code>ace5pro_lz4kds</code>) built for <code>PKR110</code> / <code>SM8750</code> / ColorOS 15–17 (GKI <code>6.6-android15-8-4k</code>, including ColorOS 16.0.10.500 hybrid ABI <code>6.6.118</code>). Built purely from source in GitHub Actions with unified imports, dual C17/C16 export-CRC variants, and a seven-gate ELF/ABI/CRC verifier. Automatically selects the matching variant by inspecting on-device stock downstream module CRCs and reuses stock <code>zsmalloc</code> without shipping any proprietary binaries.</p>
+<p><b>Standalone <code>lz4kds</code> ZRAM memory compression module exclusively for OnePlus Ace 5 Pro (<code>PKR110</code> / ColorOS 15–17).</b><br />Compresses a real 512 MiB swap corpus down to <b>147.8 MiB</b> (saving <b>29.1%</b> physical RAM vs. stock <code>lz4</code>'s 208.4 MiB) while sustaining <b>235 MiB/s</b> fast writes. Built 100% from open source; uninstall and reboot to restore stock.</p>
 
 <p>
   <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><img height="20" src="https://img.shields.io/github/v/release/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Release&color=0969da&cacheSeconds=300" alt="Latest Release" /></a>
   <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases"><img height="20" src="https://img.shields.io/github/downloads/Menghua-ovo/ace5pro-lz4kds-zram/total?style=flat-square&logo=github&label=Downloads&color=2ea44f&cacheSeconds=300" alt="Total Downloads" /></a>
   <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/stargazers"><img height="20" src="https://img.shields.io/github/stars/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&logo=github&label=Stars&color=e3b341&cacheSeconds=300" alt="GitHub Stars" /></a>
-  <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/blob/main/LICENSE"><img height="20" src="https://img.shields.io/github/license/Menghua-ovo/ace5pro-lz4kds-zram?style=flat-square&label=License&color=6e7681&cacheSeconds=300" alt="License" /></a>
-</p>
-
-<p>
-  <img height="20" src="https://img.shields.io/badge/Device-OnePlus%20Ace%205%20Pro-eb0028?style=flat-square&logo=oneplus&logoColor=white" alt="Device" />
-  <img height="20" src="https://img.shields.io/badge/Kernel-GKI%206.6%20android15--8-FCC624?style=flat-square&logo=linux&logoColor=black" alt="GKI 6.6 android15-8" />
-  <img height="20" src="https://img.shields.io/badge/Root-KernelSU%20preinit-4c8bf5?style=flat-square&logo=android&logoColor=white" alt="KernelSU preinit" />
-  <img height="20" src="https://img.shields.io/badge/ColorOS-15%E2%80%9317-0969da?style=flat-square" alt="ColorOS 15-17" />
-</p>
-
-<p>
+  <img height="20" src="https://img.shields.io/badge/Only-OnePlus%20Ace%205%20Pro%20(KSU%20preinit)-eb0028?style=flat-square&logo=oneplus&logoColor=white" alt="Device" />
   <a href="https://qm.qq.com/q/8QIkbbEARG"><img height="20" src="https://img.shields.io/badge/Project%20MHT%20QQ%20Community-1139289736-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ Community: Project MHT (1139289736)" /></a>
 </p>
 
 <p>
-  <a href="#key-features--safety-design">Features &amp; Safety</a> ·
+  <a href="#choose-one-standalone-vs-menghua-tempo-built-in">Choose One</a> ·
   <a href="#on-device-pkr110-benchmarks-512-mib-real-swap-corpus">Benchmarks</a> ·
   <a href="#usage--cli-diagnostics">CLI Usage</a> ·
+  <a href="#kernel-safety--verification-details">Kernel &amp; Verification</a> ·
   <a href="#upstream-credits--gpl-compliance">Credits</a> ·
-  <a href="#related-projects">Related Projects</a> ·
   <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest">Download Latest</a>
 </p>
 
@@ -48,37 +38,44 @@
 
 </div>
 
-> [!IMPORTANT]
-> **Device Scope & "Standalone vs. Menghua Tempo Built-in" (Choose One)**:
-> - **Strictly locked to PKR110**: This standalone module (`ace5pro_lz4kds`, `v1.1.2`) targets **OnePlus Ace 5 Pro (`PKR110` / GKI `6.6-android15-8-4k` + KernelSU with native `preinit`) only**. Do not force-flash on other devices. Each ZIP bundles both ColorOS 17 (`c17`) and ColorOS 15/16 (`c16`, covering both `6.6.89` and `16.0.10.500` hybrid ABI `6.6.118`) variants and routes automatically by read-only ELF CRC inspection (unknown/conflicting CRCs fail closed).
-> - **Pick one, not both**: Built for Ace 5 Pro users who want **lightweight standalone `lz4kds` ZRAM compression without installing the full suite**. If you already use [**Menghua Tempo (`Menghua-ovo/menghua-tempo`)**](https://github.com/Menghua-ovo/menghua-tempo), it includes the same-source single-toggle `lz4kds` engine, live `sddc_stat` telemetry, and one-click restore—**do not install both**. If both are present, Menghua Tempo automatically yields (`ZRAM_APPLY_RC=7`) to prevent double loading.
+## Choose One: Standalone vs. Menghua Tempo Built-in
 
-- **License**: `GNU GPL-2.0-only` (see [LICENSE](LICENSE))
-- **Build model**: Reproducible pure-source GitHub Actions CI builds; zero prebuilt or proprietary vendor `.ko` binaries tracked in Git.
-- **Target kernel baseline**: GKI `6.6.<n>-android15-8-*-4k` (Android 15–17 / ColorOS 15–17 stock builds, AArch64 4K pages, LLVM + kCFI + PAC/SCS + `BTF_MODULES`).
+<table>
+  <thead>
+    <tr>
+      <th align="left">Your Setup</th>
+      <th align="left">Recommended Option (Pick One — Do Not Install Both)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Already using (or planning to use) Menghua Tempo</strong></td>
+      <td>👉 Simply turn on the built-in <code>lz4kds</code> toggle under <em>Features → ZRAM Compression</em> in <a href="https://github.com/Menghua-ovo/menghua-tempo"><strong>Menghua Tempo</strong></a> (same driver + live WebUI telemetry). <strong>You do not need this standalone package.</strong></td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td><strong>Only want lightweight ZRAM compression (no charging suite)</strong></td>
+      <td>👉 Download the standalone ZIP from <a href="https://github.com/Menghua-ovo/ace5pro-lz4kds-zram/releases/latest"><strong>Releases</strong></a> and flash in KernelSU with native <code>preinit</code> (OnePlus Ace 5 Pro <code>PKR110</code> only, ColorOS 15 / 16 / 17).</td>
+    </tr>
+  </tbody>
+</table>
 
----
-
-## Key Features & Safety Design
-
-1. **Pure-Source CI Build + Seven-Gate ELF/ABI/CRC Verifier** ([tools/verify_zram_ko.py](tools/verify_zram_ko.py)):
-   - Validates `vermagic` KMI, `.gnu.linkonce.this_module == 0x600` (`init=0x188`, `exit=0x5b8`), kCFI prefix `0x36b1c5a6`, `.note.gnu.property` PAC flag, and stack canary offset `1568`.
-   - **Upstream isolation**: Depends solely on `vmlinux` + on-device stock `oplus_bsp_zsmalloc.ko` (zero extra vendor module coupling during early `preinit`).
-   - **Bidirectional CRC & `zs_lookup_class_index*` decoupling**: Decoupled from the version-drifting `zs_lookup_class_index` / `zs_lookup_class_index_oplus` export. A single Kbuild produces unified imports, then aligns C17 (`src/pkr110_exports.json`) and C15/C16 (`src/pkr110_exports_6689.json`) downstream export CRCs, passing full `__versions` verification, bit-exact validation of all 7 required downstream exports (`__kcrctab`), and zero-`zs_lookup_class_index*` import assertions. Covers ColorOS 15/16 (`6.6.89`), ColorOS `16.0.10.500` hybrid ABI (`6.6.118`), and ColorOS 17 (`6.6.118+`), keeping `oplus_bsp_zram_opt`, `oplus_exit_mm_optimize`, and `oplus_bsp_fg_protect` cleanly attached.
-2. **ColorOS 15–17 Anti-Downgrade Hardening**:
-   - Extends `lz4kds_nodegrade` to guard against vendor/cloud overrides to `lz4`, `lz4k`, `zstd`, `zstdn`, `zstdn_o`, `lzo`, and `lzo-rle`, while keeping runtime manual override open via `echo 0 > /sys/module/oplus_bsp_hybridswap_zram/parameters/lz4kds_nodegrade`.
-3. **Stock `kcompressd` Alignment**:
-   - Preserves `kcompressd_enabled` and `schedule_bio_write` exports with exact CRCs while keeping `kcompressd_enable=0` by default (matching PKR110 stock `nr_kcompressd=0`) to avoid unverified async writeback races with SDDC.
-4. **Native KernelSU `preinit` Takeover + Fail-Closed Stock Fallback**:
-   - Runs before SELinux policy load and `vendor.modprobe`: loads stock `/vendor_dlkm/lib/modules/oplus_bsp_zsmalloc.ko`, then loads our `oplus_bsp_hybridswap_zram.ko`.
-   - Any load or codec/IO self-test failure cleanly aborts so `vendor.modprobe` falls back to stock `oplus_bsp_hybridswap_zram.ko` ~0.5s later, backed by KernelSU 3.0.1's 3-boot circuit breaker (`ksud module preinit status|reset`).
-   - First install auto-aligns ZRAM size 1:1 with physical RAM (12 GB → `12288 MiB`, 16 GB → `16384 MiB`), upgrades preserve custom settings, and uninstalling cleans all `/metadata/*/ksu/preinit/ace5pro_lz4kds` copies and refreshes `ksud initrc`.
+> [!NOTE]
+> If both modules happen to be installed simultaneously, Menghua Tempo automatically yields ZRAM control (`ZRAM_APPLY_RC=7`) to prevent double loading.
 
 ---
 
 ## On-Device PKR110 Benchmarks (512 MiB Real Swap Corpus)
 
-Measured on OnePlus Ace 5 Pro (`PKR110` / ColorOS 17 / `6.6.118-android15-8-4k`) using `whitewhale0612/zram-bench` (`mkcorpus` + 4-thread direct random-read `fio`) on an identical 512 MiB real `zram0` swap corpus:
+Measured on OnePlus Ace 5 Pro (`PKR110` / ColorOS 17 / `6.6.118-android15-8-4k`) using `whitewhale0612/zram-bench` on an identical 512 MiB real `zram0` swap corpus:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/bench-compare-en-dark.svg" />
+    <img src="assets/bench-compare-en-light.svg" width="100%" alt="LZ4KDS physical RAM usage (208.4 MiB down to 147.8 MiB) and write throughput trade-off" />
+  </picture>
+</p>
 
 <table>
   <thead>
@@ -133,14 +130,14 @@ Measured on OnePlus Ace 5 Pro (`PKR110` / ColorOS 17 / `6.6.118-android15-8-4k`)
   </tbody>
 </table>
 
-- vs. stock `zstdn_o`: **10.0% less physical RAM**, **+94% faster writes**, **+67.8% / +73.0% higher 4K/16K random-read throughput**, and **-41.6% / -42.6% lower latency**.
-- vs. stock `lz4`: **29.1% less physical RAM** with only `+0.89 µs` 4K read latency delta; real-world daily compression ratio reaches **5.04x** with `conversion_failures=0` and `decode_failures=0`.
+- vs. stock `lz4`: **Physical RAM drops from `208.4 MiB` to `147.8 MiB` (-29.1%)** with only `+0.89 µs` 4K read latency delta; real-world daily compression ratio reaches **5.04x**.
+- vs. stock `zstdn_o`: **10.0% less physical RAM**, **+94% faster writes**, and **-41.6% lower 4K random-read latency**.
 
 ---
 
 ## Usage & CLI Diagnostics
 
-After flashing and rebooting, use the bundled `zramctl.sh` CLI to inspect `sddc_stat` / `mm_stat` / downstream module status or safely tune ZRAM size and algorithm (`awk` is used for 64-bit arithmetic to avoid `mksh` 32-bit overflow):
+After flashing and rebooting (first install auto-aligns ZRAM size 1:1 with physical RAM: 12 GB → `12288 MiB`, 16 GB → `16384 MiB`), use `zramctl.sh` to inspect status or adjust size/algorithm:
 
 ```sh
 # Check runtime status, preinit sync state, downstream holders, and sddc_stat
@@ -150,12 +147,22 @@ sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh status
 sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh size 16G lz4kds --reboot
 sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh algo lz4kd --reboot
 
-# Restore 1:1 RAM-aligned default (12G->12288 MiB, 16G->16384 MiB) or stock default
+# Restore 1:1 RAM-aligned default or stock default
 sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh auto --reboot
 sh /data/adb/modules/ace5pro_lz4kds/zramctl.sh off
 ```
 
-> **Coexistence with Menghua Tempo (`Menghua-ovo/menghua-tempo`)**: Menghua Tempo automatically detects `ace5pro_lz4kds`, yields ZRAM management (`ZRAM_APPLY_RC=7`), and displays live `sddc_stat`. If you prefer all-in-one WebUI control, simply enable ZRAM and select `lz4kds` inside Menghua Tempo instead of flashing this standalone package.
+---
+
+## Kernel Safety & Verification Details
+
+- **License & Build Model**: `GNU GPL-2.0-only` (see [LICENSE](LICENSE)), reproducible pure-source GitHub Actions CI builds with zero proprietary vendor `.ko` binaries; targets GKI `6.6.<n>-android15-8-*-4k` (LLVM + kCFI + PAC/SCS + `BTF_MODULES`).
+1. **Seven-Gate ELF/ABI/CRC Verifier** ([tools/verify_zram_ko.py](tools/verify_zram_ko.py)):
+   - Validates `vermagic` KMI, `.gnu.linkonce.this_module == 0x600` (`init=0x188`, `exit=0x5b8`), kCFI `0x36b1c5a6`, `.note.gnu.property` PAC flag, and stack canary offset `1568`.
+   - Depends solely on `vmlinux` + on-device stock `oplus_bsp_zsmalloc.ko` (decoupled from `zs_lookup_class_index*`); builds dual C17 and C15/C16 export-CRC variants (bit-exact `__kcrctab` check on all 7 downstream exports) and routes automatically at install time across ColorOS 15 / 16 / `16.0.10.500` hybrid ABI / 17.
+2. **Anti-Downgrade & Fail-Closed Stock Fallback**:
+   - `lz4kds_nodegrade` blocks vendor/cloud scripts from silently reverting to `lz4` / `zstdn_o` (write `0` to override manually).
+   - Keeps `kcompressd_enable=0` by default to match PKR110 stock runtime; any load or self-test failure aborts cleanly so `vendor.modprobe` falls back to stock ~0.5s later, backed by KernelSU's 3-boot circuit breaker.
 
 ---
 
